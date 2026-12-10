@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './utils/theme'
 import './index.css'
 import { RouterProvider } from 'react-router-dom'
+import { MerchantProvider } from './v2/context/MerchantContext.jsx'
 import { router } from './pages/App.jsx'
 
 // Auto-recover from stale chunks when a new deployment invalidates old chunk hashes
@@ -15,6 +16,8 @@ if (typeof window !== 'undefined') {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-  <RouterProvider router={router}/>
+    <MerchantProvider>
+      <RouterProvider router={router} />
+    </MerchantProvider>
   </StrictMode>,
 )
