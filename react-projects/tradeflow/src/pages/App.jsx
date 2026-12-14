@@ -104,7 +104,7 @@ export const router = createBrowserRouter([
   // Auth & Landing
   {
     path: "/",
-    element: S(AuthLogin),
+    element: S(Home),
     errorElement: <ServerError500 />
   },
   {
