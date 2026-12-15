@@ -98,12 +98,12 @@ const S = (Component, variant = "spinner") => (
 export const router = createBrowserRouter([
   {
     path: "/",
-    element: S(SignIn),
+    element: S(Home),
     errorElement: <ServerError500 />
   },
   {
     path: "/home",
-    element: S(Home),
+    element: <Navigate to="/" replace />,
     errorElement: <ServerError500 />
   },
   {

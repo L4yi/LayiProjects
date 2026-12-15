@@ -1,0 +1,485 @@
+/* TradeFlow Landing Page Styles (aligned with contants.css & MainStyle.css) */
+
+.tf-landing {
+    min-height: 100vh;
+    background-color: var(--dashboard-bg, #f8fafc);
+    color: var(--black-color, #111827);
+    font-family: body-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+}
+
+.tf-landing-shell {
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding-left: 24px;
+    padding-right: 24px;
+}
+
+/* Header */
+.tf-landing-header {
+    background-color: var(--card-bg-color, #ffffff);
+    border-bottom: 1px solid var(--border-color, #e5e7eb);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+}
+
+.tf-landing-header-inner {
+    height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.tf-landing-nav {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.tf-landing-nav-link {
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--text-muted, #6b7280);
+    transition: color 0.15s ease;
+    white-space: nowrap;
+}
+
+.tf-landing-nav-link:hover {
+    color: var(--primary-color, #143526);
+}
+
+.tf-landing-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Buttons (10px crisp radius, Regular/Bold only) */
+.tf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 18px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: title-font, body-font, sans-serif;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.tf-btn-primary {
+    background-color: var(--primary-color, #143526);
+    color: #ffffff;
+    border: 1px solid var(--primary-color, #143526);
+}
+
+.tf-btn-primary:hover {
+    background-color: var(--primary-hover, #0e271c);
+    border-color: var(--primary-hover, #0e271c);
+}
+
+.tf-btn-secondary {
+    background-color: var(--card-bg-color, #ffffff);
+    color: var(--black-color, #111827);
+    border: 1px solid var(--input-border-color, #e2e8f0);
+}
+
+.tf-btn-secondary:hover {
+    background-color: var(--dashboard-bg, #f8fafc);
+    border-color: var(--primary-color, #143526);
+}
+
+.tf-btn-light {
+    background-color: #ffffff;
+    color: var(--primary-color, #143526);
+    border: 1px solid #ffffff;
+}
+
+.tf-btn-light:hover {
+    background-color: #f8fafc;
+}
+
+.tf-btn-outline-light {
+    background-color: transparent;
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.tf-btn-outline-light:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    border-color: #ffffff;
+}
+
+/* Main content spacing */
+.tf-landing-main {
+    flex: 1;
+    padding-top: 48px;
+    padding-bottom: 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 56px;
+}
+
+/* Hero Section */
+.tf-hero-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 40px;
+    align-items: center;
+}
+
+.tf-hero-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+}
+
+.tf-hero-title {
+    font-family: title-font, sans-serif;
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: var(--black-color, #111827);
+}
+
+.tf-hero-subtitle {
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.65;
+    color: var(--text-muted, #6b7280);
+    max-width: 540px;
+}
+
+.tf-hero-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 4px;
+}
+
+/* Hero Preview Card (mirrors TradeFlow dashboard-card & table styling) */
+.tf-preview-card {
+    background-color: var(--card-bg-color, #ffffff);
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.tf-preview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.tf-preview-title {
+    font-family: title-font, sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--black-color, #111827);
+}
+
+.tf-live-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary-color, #143526);
+}
+
+.tf-live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--accent-green, #38a169);
+    display: inline-block;
+}
+
+.tf-preview-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.tf-preview-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 14px;
+    background-color: var(--dashboard-bg, #f8fafc);
+    border-radius: 10px;
+}
+
+.tf-preview-row-title {
+    font-family: title-font, sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--black-color, #111827);
+    margin-bottom: 2px;
+}
+
+.tf-preview-row-desc {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-muted, #6b7280);
+}
+
+.tf-preview-tag {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent-green, #38a169);
+    white-space: nowrap;
+}
+
+/* Section Headers */
+.tf-section-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.tf-section-title {
+    font-family: title-font, sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--black-color, #111827);
+    letter-spacing: -0.01em;
+}
+
+.tf-section-subtitle {
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--text-muted, #6b7280);
+    max-width: 600px;
+}
+
+/* Workflow 3-col Grid */
+.tf-cards-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.tf-cards-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.tf-surface-card {
+    background-color: var(--card-bg-color, #ffffff);
+    border: 1px solid var(--border-color, #e5e7eb);
+    border-radius: 12px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    transition: border-color 0.15s ease;
+}
+
+.tf-surface-card:hover {
+    border-color: var(--primary-color, #143526);
+}
+
+.tf-card-kicker {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent-green, #38a169);
+}
+
+.tf-card-title {
+    font-family: title-font, sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--black-color, #111827);
+}
+
+.tf-card-body {
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.6;
+    color: var(--text-muted, #6b7280);
+    flex: 1;
+}
+
+.tf-card-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--primary-color, #143526);
+    margin-top: 6px;
+}
+
+.tf-card-link:hover {
+    color: var(--accent-green, #38a169);
+}
+
+.tf-feature-list {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+}
+
+.tf-feature-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--black-color, #111827);
+}
+
+.tf-feature-list li i {
+    color: var(--accent-green, #38a169);
+    font-size: 15px;
+}
+
+/* Bottom CTA Banner */
+.tf-cta-banner {
+    background-color: var(--primary-color, #143526);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 36px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.tf-cta-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 560px;
+}
+
+.tf-cta-title {
+    font-family: title-font, sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.tf-cta-subtitle {
+    font-size: 15px;
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.84);
+    line-height: 1.55;
+}
+
+.tf-cta-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+/* Footer */
+.tf-landing-footer {
+    background-color: var(--card-bg-color, #ffffff);
+    border-top: 1px solid var(--border-color, #e5e7eb);
+    padding: 24px 0;
+}
+
+.tf-landing-footer-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.tf-footer-links {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    font-size: 13px;
+    color: var(--text-muted, #6b7280);
+}
+
+.tf-footer-links a:hover {
+    color: var(--primary-color, #143526);
+}
+
+.tf-footer-copy {
+    font-size: 13px;
+    color: var(--text-muted, #6b7280);
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+    .tf-hero-grid {
+        grid-template-columns: 1fr;
+        gap: 28px;
+    }
+
+    .tf-cards-grid-3 {
+        grid-template-columns: 1fr;
+    }
+
+    .tf-cards-grid-2 {
+        grid-template-columns: 1fr;
+    }
+
+    .tf-cta-banner {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 720px) {
+    .tf-landing-shell {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .tf-landing-nav {
+        display: none;
+    }
+
+    .tf-hero-title {
+        font-size: 28px;
+    }
+
+    .tf-btn {
+        height: 42px;
+        padding: 0 14px;
+        font-size: 13px;
+    }
+
+    .tf-landing-main {
+        padding-top: 32px;
+        padding-bottom: 48px;
+        gap: 40px;
+    }
+
+    .tf-cta-banner {
+        padding: 28px 20px;
+    }
+}
