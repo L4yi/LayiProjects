@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { MetricCard, LoadingSpinner } from "../components/common";
+import StoreLaunchChecklist from "../components/StoreLaunchChecklist";
+import { getSessionUser } from "../utils/session";
 import staffService from "../services/staffService";
 import categoryService from "../services/categoryService";
 import productService from "../services/productService";
@@ -20,6 +22,7 @@ export default function Dashboard() {
         topProducts: []
     });
     const [searchProd, setSearchProd] = useState("");
+    const [sessionUser] = useState(() => getSessionUser());
 
     useEffect(() => {
         const loadDashboardData = async () => {
@@ -93,6 +96,12 @@ export default function Dashboard() {
                 <LoadingSpinner variant="dashboard" />
             ) : (
                 <>
+                    <StoreLaunchChecklist
+                        categoryCount={dashboardData.categoryCount}
+                        productCount={dashboardData.productCount}
+                        user={sessionUser}
+                    />
+
                     <div className="metric-cards-grid">
                         <MetricCard
                             title="Active Staff Members"

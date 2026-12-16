@@ -81,6 +81,7 @@ const CustomerPaymentMethods = lazy(() => import("./customer/CustomerPaymentMeth
 const CustomerSupport = lazy(() => import("./customer/CustomerSupport"));
 const CustomerCheckout = lazy(() => import("./customer/CustomerCheckout"));
 const CustomerSignUp = lazy(() => import("./customer/CustomerSignUp"));
+const BusinessSignUp = lazy(() => import("./business/BusinessSignUp"));
 
 // Route suspense wrapper for silky-smooth lazy loading
 const S = (Component, variant = "spinner") => (
@@ -139,6 +140,16 @@ export const router = createBrowserRouter([
   {
     path: "/customer/signup",
     element: S(CustomerSignUp),
+    errorElement: <ServerError500 />
+  },
+  {
+    path: "/business",
+    element: <Navigate to="/business/signup" replace />,
+    errorElement: <ServerError500 />
+  },
+  {
+    path: "/business/signup",
+    element: S(BusinessSignUp),
     errorElement: <ServerError500 />
   },
   {

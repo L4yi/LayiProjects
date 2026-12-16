@@ -1,6 +1,6 @@
-import api from "../api/axios";
-import { normalizeResponse, extractErrorMessage } from "../utils/apiResponse";
-import setupService from "./setupService";
+import api from "../api/axios.js";
+import { normalizeResponse, extractErrorMessage } from "../utils/apiResponse.js";
+import setupService from "./setupService.js";
 
 // Helper function to extract a readable error message from Axios errors.
 // It checks response message, response error field, or general network message.

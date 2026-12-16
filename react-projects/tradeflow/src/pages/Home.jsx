@@ -84,8 +84,8 @@ export default function Home() {
                         <Link to="/signin" className="tf-btn tf-btn-secondary">
                             Sign In
                         </Link>
-                        <Link to="/customer/signup" className="tf-btn tf-btn-primary">
-                            Create Account
+                        <Link to="/business/signup" className="tf-btn tf-btn-primary">
+                            Open a Store
                         </Link>
                     </div>
                 </div>
@@ -101,7 +101,10 @@ export default function Home() {
                             TradeFlow connects retail catalog management, customer checkout, shipment tracking, and financial records with unified role-verified access.
                         </p>
                         <div className="tf-hero-cta-row">
-                            <Link to="/customer/dashboard" className="tf-btn tf-btn-primary">
+                            <Link to="/business/signup" className="tf-btn tf-btn-primary">
+                                Open a Store
+                            </Link>
+                            <Link to="/customer/dashboard" className="tf-btn tf-btn-secondary">
                                 Explore Storefront
                             </Link>
                             <Link to="/signin" className="tf-btn tf-btn-secondary">
@@ -200,8 +203,8 @@ export default function Home() {
                                     </li>
                                 ))}
                             </ul>
-                            <Link to="/signin" className="tf-card-link">
-                                <span>Sign In to Workspace</span>
+                            <Link to="/business/signup" className="tf-card-link">
+                                <span>Open a Store</span>
                                 <i className="bi bi-arrow-right" aria-hidden="true"></i>
                             </Link>
                         </div>
@@ -218,11 +221,11 @@ export default function Home() {
                         </p>
                     </div>
                     <div className="tf-cta-actions">
-                        <Link to="/customer/signup" className="tf-btn tf-btn-light">
-                            Create Account
+                        <Link to="/business/signup" className="tf-btn tf-btn-light">
+                            Open a Store
                         </Link>
-                        <Link to="/signin" className="tf-btn tf-btn-outline-light">
-                            Sign In
+                        <Link to="/customer/signup" className="tf-btn tf-btn-outline-light">
+                            Shop as Customer
                         </Link>
                     </div>
                 </section>

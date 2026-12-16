@@ -3,6 +3,7 @@ import { NavLink, Link } from "react-router-dom";
 import { BrandLogo } from "./common";
 import { getSessionUser } from "../utils/session";
 import authService from "../services/authService";
+import { markStorefrontPreviewed } from "../utils/businessSetup";
 import { 
     canAccessStaffs, 
     canAccessCustomers, 
@@ -72,6 +73,19 @@ export default function Sidebar({ isOpen, onToggle, onClose }) {
                             <span>{item.label}</span>
                         </NavLink>
                     ))}
+
+                    <div className="nav-group-title" style={{ marginTop: "14px" }}>Sales channel</div>
+                    <NavLink
+                        to="/customer/dashboard"
+                        onClick={() => {
+                            markStorefrontPreviewed();
+                            onClose?.();
+                        }}
+                        className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}
+                    >
+                        <i className="bi bi-shop"></i>
+                        <span>Online Storefront</span>
+                    </NavLink>
                 </nav>
             </div>
 

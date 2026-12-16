@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ProductSlideDrawer } from "../components/drawers";
 import { PageHeader, TableCard, StatusModal, LoadingSpinner, ImageWithFallback } from "../components/common";
 import productService from "../services/productService";
@@ -321,6 +321,30 @@ export default function Products() {
                         >
                             <i className="bi bi-arrow-clockwise"></i> Retry Connection
                         </button>
+                    </div>
+                ) : productsList.length === 0 ? (
+                    <div className="dashboard-card products-empty-onboarding">
+                        <div className="products-empty-content">
+                            <h3>Add your products</h3>
+                            <p>
+                                Start stocking your TradeFlow catalog so items appear on your storefront and in customer checkout.
+                            </p>
+                            <div className="products-empty-actions">
+                                {canManageCatalog() && (
+                                    <button
+                                        type="button"
+                                        className="btn-add-entity"
+                                        onClick={handleOpenAdd}
+                                    >
+                                        <i className="bi bi-plus-lg"></i>
+                                        <span>Add Product</span>
+                                    </button>
+                                )}
+                                <Link to="/categories" className="card-outline-btn">
+                                    Manage Categories
+                                </Link>
+                            </div>
+                        </div>
                     </div>
                 ) : (
                     <TableCard

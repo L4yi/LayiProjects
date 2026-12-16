@@ -7,6 +7,38 @@ import customerService from "../services/customerService";
 import productService from "../services/productService";
 import setupService from "../services/setupService";
 
+function getOrderDisplayStates(order) {
+    const sId = String(order?.statusId || "");
+    const sLower = (order?.status || "").toLowerCase();
+
+    if (sId === "10" || sId === "5" || sLower === "done" || sLower.includes("deliver") || sLower.includes("success")) {
+        return {
+            fulfillmentLabel: "Delivered",
+            fulfillmentClass: "successful",
+            paymentLabel: "Paid",
+        };
+    }
+    if (sId === "13" || sLower === "reverse" || sLower.includes("refund")) {
+        return {
+            fulfillmentLabel: "Refunded",
+            fulfillmentClass: "failed",
+            paymentLabel: "Refunded",
+        };
+    }
+    if (sId === "12" || sLower.includes("cancel")) {
+        return {
+            fulfillmentLabel: "Cancelled",
+            fulfillmentClass: "failed",
+            paymentLabel: "Voided",
+        };
+    }
+    return {
+        fulfillmentLabel: order?.status || "Unfulfilled",
+        fulfillmentClass: "processing",
+        paymentLabel: order?.paymentMethod ? `${order.paymentMethod}` : "Payment Pending",
+    };
+}
+
 export default function Orders() {
     const [ordersList, setOrdersList] = useState([]);
     const [statusesList, setStatusesList] = useState([]);
@@ -424,29 +456,16 @@ export default function Orders() {
                                         </td>
                                         <td>
                                             {(() => {
-                                                const sId = String(order.statusId || "");
-                                                const sLower = (order.status || "").toLowerCase();
-                                                let label = order.status || "Processing";
-                                                let pillClass = "processing";
-
-                                                if (sId === "10" || sLower === "done" || sLower.includes("deliver")) {
-                                                    label = "Delivered";
-                                                    pillClass = "successful";
-                                                } else if (sId === "5" || sLower.includes("success")) {
-                                                    label = "Delivered";
-                                                    pillClass = "successful";
-                                                } else if (sId === "13" || sLower === "reverse" || sLower.includes("refund")) {
-                                                    label = "Refunded";
-                                                    pillClass = "failed";
-                                                } else if (sId === "12" || sLower.includes("cancel")) {
-                                                    label = "Cancelled";
-                                                    pillClass = "failed";
-                                                }
-
+                                                const { fulfillmentLabel, fulfillmentClass, paymentLabel } = getOrderDisplayStates(order);
                                                 return (
-                                                    <span className={`status-badge-pill ${pillClass}`}>
-                                                        {label}
-                                                    </span>
+                                                    <div className="order-status-stack">
+                                                        <span className={`status-badge-pill ${fulfillmentClass}`}>
+                                                            {fulfillmentLabel}
+                                                        </span>
+                                                        <span className="order-payment-sub">
+                                                            {paymentLabel}
+                                                        </span>
+                                                    </div>
                                                 );
                                             })()}
                                         </td>

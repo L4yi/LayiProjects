@@ -8,6 +8,7 @@ import customerService from "../services/customerService";
 import adminNotificationService from "../services/adminNotificationService";
 import { getAdminUnreadCount, ADMIN_NOTIF_EVENT } from "../utils/adminNotifications";
 import { getStoredTheme, toggleTheme } from "../utils/theme";
+import { markStorefrontPreviewed } from "../utils/businessSetup";
 
 export default function TopHeader({ title = "Dashboard", onToggleSidebar }) {
     const navigate = useNavigate();
@@ -298,6 +299,16 @@ export default function TopHeader({ title = "Dashboard", onToggleSidebar }) {
             </div>
 
             <div className="header-actions">
+                <Link
+                    to="/customer/dashboard"
+                    className="btn-view-storefront-header"
+                    title="View Live Storefront"
+                    onClick={() => markStorefrontPreviewed()}
+                >
+                    <i className="bi bi-shop"></i>
+                    <span>View Storefront</span>
+                </Link>
+
                 <div className="admin-notif-trigger-wrap" ref={notifRef}>
                     <button
                         type="button"

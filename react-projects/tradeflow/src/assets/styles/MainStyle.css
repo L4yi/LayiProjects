@@ -17679,3 +17679,368 @@ html.dark .btn-cancel-order:hover:not(:disabled) {
     background-color: #1e293b;
     color: #f8fafc;
 }
+
+/* ==========================================================================
+   Shopify-Aligned Business Onboarding, Launch Checklist & Storefront Bridge
+   ========================================================================== */
+.business-step-indicator {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent-green, #38a169);
+    margin-bottom: 6px;
+}
+
+.biz-channel-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.biz-channel-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--input-border-color, #e2e8f0);
+    background-color: var(--white-color, #ffffff);
+    color: var(--semiblack-color, #374151);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.biz-channel-chip.active {
+    border-color: var(--primary-color, #143526);
+    background-color: rgba(20, 53, 38, 0.08);
+    color: var(--primary-color, #143526);
+}
+
+.biz-slug-preview {
+    font-size: 12px;
+    color: var(--text-muted, #6b7280);
+}
+
+.biz-step-secondary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 4px;
+}
+
+.biz-text-action-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted, #6b7280);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.biz-text-action-btn:hover {
+    color: var(--primary-color, #143526);
+}
+
+.biz-alt-link-row {
+    margin: 4px 0 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-muted, #6b7280);
+}
+
+.biz-alt-link-row .link {
+    color: var(--primary-color, #143526);
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+/* Header View Storefront Bridge */
+.btn-view-storefront-header {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid var(--input-border-color, #e2e8f0);
+    background-color: var(--card-bg-color, #ffffff);
+    color: var(--primary-color, #143526);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-view-storefront-header:hover {
+    background-color: var(--dashboard-bg, #f8fafc);
+    border-color: var(--primary-color, #143526);
+}
+
+[data-theme="dark"] .btn-view-storefront-header {
+    background-color: #1e293b;
+    border-color: #334155;
+    color: #34d399;
+}
+
+@media (max-width: 720px) {
+    .btn-view-storefront-header span {
+        display: none;
+    }
+}
+
+/* Dashboard Store Launch Checklist */
+.store-launch-checklist {
+    margin-bottom: 20px;
+}
+
+.checklist-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.checklist-store-line {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.checklist-progress-pill {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--primary-color, #143526);
+    background-color: #e8fff1;
+    padding: 3px 10px;
+    border-radius: 8px;
+}
+
+[data-theme="dark"] .checklist-progress-pill {
+    background-color: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+}
+
+.checklist-subtitle {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--text-muted, #6b7280);
+}
+
+.checklist-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.checklist-storefront-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 8px;
+    background-color: var(--primary-color, #143526);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.checklist-storefront-link:hover {
+    background-color: var(--primary-hover, #0e271c);
+}
+
+.checklist-dismiss-btn {
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background-color: transparent;
+    color: var(--text-muted, #6b7280);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.checklist-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.checklist-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background-color: var(--dashboard-bg, #f8fafc);
+}
+
+[data-theme="dark"] .checklist-row {
+    background-color: #1e293b;
+    border-color: #334155;
+}
+
+.checklist-row-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.checklist-check-indicator {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--card-bg-color, #ffffff);
+    border: 1px solid var(--border-color, #e5e7eb);
+    color: var(--text-muted, #6b7280);
+    flex-shrink: 0;
+}
+
+.checklist-check-indicator.done {
+    background-color: var(--accent-green, #38a169);
+    border-color: var(--accent-green, #38a169);
+    color: #ffffff;
+}
+
+.checklist-row-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--black-color, #111827);
+}
+
+.checklist-row-desc {
+    font-size: 13px;
+    color: var(--text-muted, #6b7280);
+}
+
+.checklist-row-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary-color, #143526);
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+.checklist-row-cta.done {
+    color: var(--text-muted, #6b7280);
+}
+
+.checklist-collapsed-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 16px;
+    margin-bottom: 18px;
+    border-radius: 12px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background-color: var(--card-bg-color, #ffffff);
+}
+
+[data-theme="dark"] .checklist-collapsed-bar {
+    background-color: #0f172a;
+    border-color: #1e293b;
+}
+
+.checklist-collapsed-meta {
+    font-size: 13px;
+    color: var(--text-muted, #6b7280);
+}
+
+.checklist-collapsed-meta strong {
+    color: var(--black-color, #111827);
+}
+
+.checklist-reopen-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color, #e5e7eb);
+    background-color: var(--dashboard-bg, #f8fafc);
+    color: var(--primary-color, #143526);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+[data-theme="dark"] .checklist-reopen-btn {
+    background-color: #1e293b;
+    border-color: #334155;
+    color: #34d399;
+}
+
+/* Products Empty State Onboarding */
+.products-empty-onboarding {
+    padding: 40px 24px;
+    text-align: left;
+}
+
+.products-empty-content {
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.products-empty-content h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--black-color, #111827);
+}
+
+.products-empty-content p {
+    font-size: 14px;
+    color: var(--text-muted, #6b7280);
+    line-height: 1.6;
+}
+
+.products-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+/* Orders Dual Payment/Fulfillment Stack */
+.order-status-stack {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.order-payment-sub {
+    font-size: 12px;
+    color: var(--text-muted, #6b7280);
+}
+
+@media (max-width: 720px) {
+    .checklist-row {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
