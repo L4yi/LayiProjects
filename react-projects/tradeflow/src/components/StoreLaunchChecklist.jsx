@@ -10,7 +10,9 @@ import {
 
 export default function StoreLaunchChecklist({ categoryCount = 0, productCount = 0, user = null }) {
     const [storeMeta, setStoreMeta] = useState(() => getBusinessStoreMeta());
-    const [dismissed, setDismissed] = useState(() => isLaunchChecklistDismissed());
+    const hasInitialCatalog = Number(categoryCount) > 0 && Number(productCount) > 0;
+    const [dismissed, setDismissed] = useState(() => isLaunchChecklistDismissed() || hasInitialCatalog);
+    const [manualOverride, setManualOverride] = useState(false);
 
     useEffect(() => {
         const handleMetaUpdate = () => {
@@ -20,6 +22,8 @@ export default function StoreLaunchChecklist({ categoryCount = 0, productCount =
         return () => window.removeEventListener("tradeflow_business_meta_update", handleMetaUpdate);
     }, []);
 
+    const isEffectivelyCollapsed = manualOverride ? dismissed : (dismissed || hasInitialCatalog);
+
     const checklist = getStoreLaunchChecklist({
         categoryCount,
         productCount,
@@ -28,11 +32,12 @@ export default function StoreLaunchChecklist({ categoryCount = 0, productCount =
     });
 
     const handleToggleDismiss = (nextDismissed) => {
+        setManualOverride(true);
         setDismissed(nextDismissed);
         setLaunchChecklistDismissed(nextDismissed);
     };
 
-    if (dismissed) {
+    if (isEffectivelyCollapsed) {
         return (
             <div className="checklist-collapsed-bar">
                 <span className="checklist-collapsed-meta">

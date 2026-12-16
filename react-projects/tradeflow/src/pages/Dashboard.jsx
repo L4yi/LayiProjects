@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { MetricCard, LoadingSpinner } from "../components/common";
+import { MetricCard, LoadingSpinner, ImageWithFallback } from "../components/common";
 import StoreLaunchChecklist from "../components/StoreLaunchChecklist";
 import { getSessionUser } from "../utils/session";
 import staffService from "../services/staffService";
@@ -58,8 +58,8 @@ export default function Dashboard() {
                             id: p.product_id || p.productId,
                             name: p.product_name || p.productName,
                             code: p.product_id || p.productId,
-                            price: p.product_price || p.productPrice,
-                            img: p.image || null
+                            price: p.product_price || p.productPrice || p.price,
+                            img: p.image || p.imageUrl || p.product_image || p.productImage || p.image_url || null
                         }))
                         : [],
                     recentTransactions: (txnRes.status === "fulfilled" && txnRes.value?.success && Array.isArray(txnRes.value?.data))
@@ -68,7 +68,11 @@ export default function Dashboard() {
                             code: t.code,
                             date: t.date || "Recent",
                             status: t.status,
-                            statusDot: t.status === "Refunded" ? "red" : "green",
+                            statusDot: String(t.status || "").toLowerCase().includes("refund") || String(t.status || "").toLowerCase().includes("fail") || String(t.status || "").toLowerCase().includes("cancel")
+                                ? "red"
+                                : String(t.status || "").toLowerCase().includes("pend")
+                                    ? "yellow"
+                                    : "green",
                             amount: t.amount || 0
                         }))
                         : []
@@ -89,6 +93,7 @@ export default function Dashboard() {
         (prod.name || "").toLowerCase().includes(searchProd.toLowerCase()) ||
         (prod.code || "").toLowerCase().includes(searchProd.toLowerCase())
     );
+    const visibleTopProducts = searchProd.trim() ? filteredProducts : filteredProducts.slice(0, 6);
 
     return (
         <div className="dashboard-body">
@@ -161,8 +166,8 @@ export default function Dashboard() {
                                         <thead>
                                             <tr>
                                                 <th>No</th>
-                                                <th>Customer ID</th>
-                                                <th>Order Date</th>
+                                                <th>Transaction ID</th>
+                                                <th>Date</th>
                                                 <th>Status</th>
                                                 <th>Amount</th>
                                             </tr>
@@ -213,7 +218,7 @@ export default function Dashboard() {
                                 />
                             </div>
 
-                            {filteredProducts.length === 0 ? (
+                            {visibleTopProducts.length === 0 ? (
                                 <div style={{ textAlign: "center", padding: "50px 20px", color: "#718096" }}>
                                     <i className="bi bi-box-seam" style={{ fontSize: "2.2rem", color: "#cbd5e1", display: "block", marginBottom: "10px" }}></i>
                                     <p style={{ margin: 0, fontWeight: 600, color: "#2d3748" }}>No products cataloged yet</p>
@@ -221,16 +226,15 @@ export default function Dashboard() {
                                 </div>
                             ) : (
                                 <div className="top-products-list">
-                                    {filteredProducts.map((prod) => (
+                                    {visibleTopProducts.map((prod) => (
                                         <div key={prod.id} className="top-prod-item">
                                             <div className="prod-left">
-                                                {prod.img ? (
-                                                    <img src={prod.img} alt={prod.name} className="top-prod-img" />
-                                                ) : (
-                                                    <div style={{ width: "38px", height: "38px", borderRadius: "6px", background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", color: "#64748b" }}>
-                                                        <i className="bi bi-box"></i>
-                                                    </div>
-                                                )}
+                                                <ImageWithFallback
+                                                    src={prod.img}
+                                                    alt={prod.name}
+                                                    className="top-prod-img"
+                                                    placeholderClass="top-prod-img-placeholder"
+                                                />
                                                 <div className="prod-text">
                                                     <span className="prod-name">{prod.name}</span>
                                                     <span className="prod-item-code">{prod.code}</span>

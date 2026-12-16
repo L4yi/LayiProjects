@@ -1467,7 +1467,7 @@ html, body {
     display: grid;
     grid-template-columns: 2fr 1fr;
     gap: 24px;
-    align-items: stretch;
+    align-items: start;
 }
 
 .dashboard-card {
@@ -1602,6 +1602,10 @@ html, body {
     background-color: #f59e0b;
 }
 
+.status-dot.red {
+    background-color: #ef4444;
+}
+
 .dash-card-footer {
     display: flex;
     justify-content: flex-end;
@@ -1655,6 +1659,7 @@ html, body {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
     padding: 12px 0;
     border-bottom: 1px solid #f1f5f9;
 }
@@ -1666,12 +1671,16 @@ html, body {
 .top-prod-item .prod-left {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
+    min-width: 0;
+    flex: 1;
 }
 
-.top-prod-item .prod-left .top-prod-img {
+.top-prod-item .prod-left .top-prod-img,
+.top-prod-item .prod-left .top-prod-img-placeholder {
     width: 44px;
     height: 44px;
+    flex-shrink: 0;
     border-radius: 8px;
     object-fit: cover;
     background-color: #f1f5f9;
@@ -1681,6 +1690,8 @@ html, body {
     display: flex;
     flex-direction: column;
     gap: 2px;
+    min-width: 0;
+    overflow: hidden;
 }
 
 .top-prod-item .prod-left .prod-text .prod-name {
@@ -1688,12 +1699,20 @@ html, body {
     font-family: title-font;
     font-weight: 700;
     color: var(--black-color);
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
 .top-prod-item .prod-left .prod-text .prod-item-code {
     font-size: 11px;
     color: var(--text-muted);
     font-family: body-font;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .top-prod-item .prod-price {
@@ -1701,6 +1720,9 @@ html, body {
     font-family: title-font;
     font-weight: 700;
     color: var(--black-color);
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
 }
 
 .module-top-badge-wrap {
