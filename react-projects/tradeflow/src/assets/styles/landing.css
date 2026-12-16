@@ -58,6 +58,10 @@
     gap: 10px;
 }
 
+.tf-landing-mobile-nav {
+    display: none;
+}
+
 /* Buttons (10px crisp radius, Regular/Bold only) */
 .tf-btn {
     display: inline-flex;
@@ -459,8 +463,40 @@
         padding-right: 16px;
     }
 
+    .tf-landing-header-inner {
+        height: 62px;
+        gap: 10px;
+    }
+
+    .tf-landing-header-inner .tradeflow-brand-logo-img {
+        height: 24px !important;
+    }
+
     .tf-landing-nav {
         display: none;
+    }
+
+    .tf-landing-mobile-nav {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        overflow-x: auto;
+        white-space: nowrap;
+        padding-top: 8px;
+        padding-bottom: 10px;
+        border-top: 1px solid var(--border-color, #e5e7eb);
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .tf-landing-mobile-nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .tf-landing-mobile-nav .tf-landing-nav-link {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--primary-color, #143526);
     }
 
     .tf-hero-title {
@@ -473,13 +509,58 @@
         font-size: 13px;
     }
 
+    .tf-landing-actions .tf-btn {
+        height: 36px;
+        padding: 0 11px;
+        font-size: 13px;
+    }
+
     .tf-landing-main {
-        padding-top: 32px;
-        padding-bottom: 48px;
-        gap: 40px;
+        padding-top: 28px;
+        padding-bottom: 44px;
+        gap: 36px;
+    }
+
+    .tf-preview-card,
+    .tf-surface-card {
+        padding: 18px 16px;
     }
 
     .tf-cta-banner {
-        padding: 28px 20px;
+        padding: 26px 18px;
+    }
+}
+
+@media (max-width: 480px) {
+    .tf-landing-shell {
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+
+    .tf-hero-cta-row,
+    .tf-cta-actions {
+        width: 100%;
+    }
+
+    .tf-hero-cta-row .tf-btn,
+    .tf-cta-actions .tf-btn {
+        flex: 1 1 140px;
+        width: 100%;
+    }
+
+    .tf-preview-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
+    .tf-landing-footer-inner {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .tf-footer-links {
+        gap: 14px;
     }
 }

@@ -89,6 +89,20 @@ export default function Home() {
                         </Link>
                     </div>
                 </div>
+                <nav className="tf-landing-mobile-nav tf-landing-shell" aria-label="Mobile navigation">
+                    <Link to="/customer/dashboard" className="tf-landing-nav-link">
+                        Storefront
+                    </Link>
+                    <Link to="/customer/categories" className="tf-landing-nav-link">
+                        Categories
+                    </Link>
+                    <Link to="/customer/track-order" className="tf-landing-nav-link">
+                        Track Order
+                    </Link>
+                    <Link to="/customer/signup" className="tf-landing-nav-link">
+                        Customer Sign Up
+                    </Link>
+                </nav>
             </header>
 
             <main className="tf-landing-main tf-landing-shell">
