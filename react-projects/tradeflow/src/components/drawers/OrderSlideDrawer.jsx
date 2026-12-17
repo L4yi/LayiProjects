@@ -127,6 +127,47 @@ export default function OrderSlideDrawer({
             onSubmit={handleSubmit}
         >
             <div className="drawer-flat-form">
+                {(initialData?.id || initialData?.orderId || initialData?.code) && (
+                    <div className="order-drawer-summary-box">
+                        <div className="order-drawer-summary-top">
+                            <span className="order-drawer-ref">
+                                {initialData.code || initialData.orderId || initialData.id}
+                            </span>
+                            <span className="order-drawer-date">
+                                {initialData.createdAt || "Active Order"}
+                            </span>
+                        </div>
+                        <div className="order-drawer-summary-grid">
+                            <div className="order-drawer-summary-item">
+                                <span className="summary-label">Customer</span>
+                                <span className="summary-value">{initialData.customerName || "Customer"}</span>
+                            </div>
+                            <div className="order-drawer-summary-item">
+                                <span className="summary-label">Payment</span>
+                                <span className="summary-value">{initialData.paymentMethod || "Pending / COD"}</span>
+                            </div>
+                            {initialData.phone && (
+                                <div className="order-drawer-summary-item">
+                                    <span className="summary-label">Phone</span>
+                                    <span className="summary-value">{initialData.phone}</span>
+                                </div>
+                            )}
+                            {initialData.email && (
+                                <div className="order-drawer-summary-item">
+                                    <span className="summary-label">Email</span>
+                                    <span className="summary-value">{initialData.email}</span>
+                                </div>
+                            )}
+                            {initialData.address && (
+                                <div className="order-drawer-summary-item summary-wide">
+                                    <span className="summary-label">Delivery Address</span>
+                                    <span className="summary-value">{initialData.address}</span>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
+
                 {/* Customer Selection */}
                 <div className="drawer-form-group">
                     <label className="drawer-label">Customer</label>

@@ -471,6 +471,14 @@ export default function Orders() {
                                         </td>
                                         <td>
                                             <div className="action-btn-group">
+                                                <button
+                                                    type="button"
+                                                    className="btn-edit"
+                                                    onClick={() => handleOpenEdit(order)}
+                                                    title="View Order Details & Customer Info"
+                                                >
+                                                    Details
+                                                </button>
                                                 {!["10", "5", "13", "12"].includes(String(order.statusId)) && !["successful", "done", "delivered", "confirmed", "refunded", "reverse", "canceled"].includes((order.status || "").toLowerCase()) && (
                                                     <>
                                                         <button

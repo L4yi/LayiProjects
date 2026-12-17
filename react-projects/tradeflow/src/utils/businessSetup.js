@@ -1,4 +1,10 @@
-const BUSINESS_META_KEY = "tradeflow_business_meta";
+import {
+    BUSINESS_META_KEY,
+    readStoredStoreMeta,
+    getStoredStorefrontPath,
+    markStorefrontPreviewed,
+} from "./storefrontPreview.js";
+
 const CHECKLIST_DISMISSED_KEY = "tradeflow_checklist_dismissed";
 
 export const SELLING_CHANNELS = [
@@ -17,16 +23,16 @@ export function toStoreSlug(value = "") {
     return slug || "my-store";
 }
 
+export function formatStoreSlugTitle(slug = "") {
+    const clean = String(slug || "").trim().replace(/-/g, " ");
+    if (!clean) return "TradeFlow Store";
+    return clean.replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+export { getStoredStorefrontPath, markStorefrontPreviewed };
+
 export function getBusinessStoreMeta() {
-    if (typeof window === "undefined") return null;
-    try {
-        const raw = window.localStorage?.getItem(BUSINESS_META_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        return parsed && typeof parsed === "object" ? parsed : null;
-    } catch {
-        return null;
-    }
+    return readStoredStoreMeta();
 }
 
 export function saveBusinessStoreMeta(meta = {}) {
@@ -40,6 +46,16 @@ export function saveBusinessStoreMeta(meta = {}) {
             ...meta,
             storeName,
             storeSlug,
+            announcementText: String(meta.announcementText ?? existing.announcementText ?? "").trim(),
+            heroHeadline: String(meta.heroHeadline ?? existing.heroHeadline ?? "").trim(),
+            heroSubheadline: String(meta.heroSubheadline ?? existing.heroSubheadline ?? "").trim(),
+            supportPhone: String(meta.supportPhone ?? existing.supportPhone ?? "").trim(),
+            storeAddress: String(meta.storeAddress ?? existing.storeAddress ?? "").trim(),
+            isPublished: meta.isPublished !== undefined
+                ? Boolean(meta.isPublished)
+                : existing.isPublished !== undefined
+                    ? Boolean(existing.isPublished)
+                    : true,
             sellingChannels: Array.isArray(meta.sellingChannels)
                 ? meta.sellingChannels
                 : Array.isArray(existing.sellingChannels)
@@ -55,8 +71,45 @@ export function saveBusinessStoreMeta(meta = {}) {
     }
 }
 
-export function markStorefrontPreviewed() {
-    return saveBusinessStoreMeta({ storefrontPreviewed: true });
+export function resolveStorefrontContext(routeSlug = "", storedMeta = null) {
+    const cleanRouteSlug = String(routeSlug || "").trim();
+    const hasCustomSlug = Boolean(cleanRouteSlug);
+    const metaMatchesRoute =
+        Boolean(storedMeta?.storeSlug) &&
+        (!cleanRouteSlug || toStoreSlug(storedMeta.storeSlug) === toStoreSlug(cleanRouteSlug));
+
+    const effectiveSlug = cleanRouteSlug
+        ? toStoreSlug(cleanRouteSlug)
+        : (storedMeta?.storeSlug ? toStoreSlug(storedMeta.storeSlug) : "");
+
+    const storeName = metaMatchesRoute && storedMeta?.storeName
+        ? storedMeta.storeName
+        : (cleanRouteSlug ? formatStoreSlugTitle(effectiveSlug) : "");
+
+    const announcementText = metaMatchesRoute ? (storedMeta?.announcementText || "") : "";
+    const heroHeadline = metaMatchesRoute
+        ? (storedMeta?.heroHeadline || (storeName ? `Welcome to ${storeName}` : ""))
+        : (storeName ? `Welcome to ${storeName}` : "");
+    const heroSubheadline = metaMatchesRoute
+        ? (storedMeta?.heroSubheadline || "Browse verified products, add to cart, and track delivery milestones live.")
+        : "Browse verified products, add to cart, and track delivery milestones live.";
+    const supportPhone = metaMatchesRoute ? (storedMeta?.supportPhone || "") : "";
+    const storeAddress = metaMatchesRoute ? (storedMeta?.storeAddress || "") : "";
+    const isPublished = metaMatchesRoute && storedMeta?.isPublished !== undefined
+        ? Boolean(storedMeta.isPublished)
+        : true;
+
+    return {
+        isCustomStoreRoute: hasCustomSlug || Boolean(metaMatchesRoute && (announcementText || storedMeta?.heroHeadline)),
+        storeSlug: effectiveSlug,
+        storeName: storeName || "TradeFlow Store",
+        announcementText,
+        heroHeadline,
+        heroSubheadline,
+        supportPhone,
+        storeAddress,
+        isPublished,
+    };
 }
 
 export function isLaunchChecklistDismissed() {
@@ -89,8 +142,9 @@ export function getStoreLaunchChecklist({
 } = {}) {
     const hasCategories = Number(categoryCount) > 0;
     const hasProducts = Number(productCount) > 0;
-    const hasAddress = Boolean(String(user?.address || "").trim());
+    const hasAddress = Boolean(String(user?.address || storeMeta?.storeAddress || "").trim());
     const hasPreviewed = Boolean(storeMeta?.storefrontPreviewed);
+    const storefrontPath = storeMeta?.storeSlug ? `/s/${toStoreSlug(storeMeta.storeSlug)}` : "/customer/dashboard";
 
     const steps = [
         {
@@ -114,16 +168,16 @@ export function getStoreLaunchChecklist({
             title: "Set business contact and address",
             description: "Confirm store location details used on receipts and deliveries.",
             completed: hasAddress,
-            actionLabel: hasAddress ? "Review profile" : "Add address",
-            to: "/profile",
+            actionLabel: hasAddress ? "Storefront & contact" : "Add store details",
+            to: "/storefront-settings",
         },
         {
             id: "storefront",
             title: "Preview your live storefront",
-            description: "Open the customer storefront to verify catalog items and checkout.",
+            description: "Open your customer storefront link to verify catalog items and checkout.",
             completed: hasPreviewed,
             actionLabel: "View storefront",
-            to: "/customer/dashboard",
+            to: storefrontPath,
             isStorefrontPreview: true,
         },
     ];

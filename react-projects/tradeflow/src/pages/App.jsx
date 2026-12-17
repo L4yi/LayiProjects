@@ -64,6 +64,7 @@ const Customers = lazy(() => import("./Customers"));
 const Orders = lazy(() => import("./Orders"));
 const Transactions = lazy(() => import("./Transactions"));
 const Report = lazy(() => import("./Report"));
+const StorefrontSettings = lazy(() => import("./StorefrontSettings"));
 
 // Customer Portal Pages
 const CustomerDashboard = lazy(() => import("./customer/CustomerDashboard"));
@@ -161,6 +162,10 @@ export const router = createBrowserRouter([
     element: <CustomerLayout />,
     errorElement: <ServerError500 />,
     children: [
+      {
+        path: "/s/:storeSlug",
+        element: S(CustomerDashboard)
+      },
       {
         path: "/customer/dashboard",
         element: S(CustomerDashboard)
@@ -302,6 +307,10 @@ export const router = createBrowserRouter([
             {S(Report)}
           </RoleRouteGuard>
         )
+      },
+      {
+        path: "/storefront-settings",
+        element: S(StorefrontSettings)
       }
     ]
   },

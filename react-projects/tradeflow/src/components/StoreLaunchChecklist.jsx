@@ -74,7 +74,7 @@ export default function StoreLaunchChecklist({ categoryCount = 0, productCount =
 
                 <div className="checklist-header-actions">
                     <Link
-                        to="/customer/dashboard"
+                        to={storeMeta?.storeSlug ? `/s/${storeMeta.storeSlug}` : "/customer/dashboard"}
                         className="checklist-storefront-link"
                         onClick={() => markStorefrontPreviewed()}
                     >

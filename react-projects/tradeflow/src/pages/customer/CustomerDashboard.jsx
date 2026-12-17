@@ -1,19 +1,30 @@
 import { VERIFIED_FALLBACK_CATEGORIES, VERIFIED_FALLBACK_PRODUCTS } from "../../data/fallbackData";
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import CustomerUserBanner from "../../components/CustomerUserBanner";
 import CategoryCard from "../../components/CategoryCard";
 import ProductItemCard from "../../components/ProductItemCard";
 import { PageSkeleton } from "../../components/common";
 import categoryService from "../../services/categoryService";
 import productService from "../../services/productService";
+import { getBusinessStoreMeta, resolveStorefrontContext } from "../../utils/businessSetup";
 
 
 
 export default function CustomerDashboard() {
+    const { storeSlug } = useParams();
     const [categories, setCategories] = useState([]);
     const [products, setProducts] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
+    const [storeMeta, setStoreMeta] = useState(() => getBusinessStoreMeta());
+
+    useEffect(() => {
+        const handleMetaUpdate = () => setStoreMeta(getBusinessStoreMeta());
+        window.addEventListener("tradeflow_business_meta_update", handleMetaUpdate);
+        return () => window.removeEventListener("tradeflow_business_meta_update", handleMetaUpdate);
+    }, []);
+
+    const storefrontContext = resolveStorefrontContext(storeSlug, storeMeta);
 
     // Fetch categories and products live from database with customer/admin endpoints
     useEffect(() => {
@@ -80,6 +91,46 @@ export default function CustomerDashboard() {
 
     return (
         <div className="customer-dashboard-container">
+            {/* Custom Storefront Announcement & Store Banner when opened via /s/:storeSlug or customized */}
+            {storefrontContext.isCustomStoreRoute && (
+                <div className="storefront-public-hero">
+                    {storefrontContext.announcementText && (
+                        <div className="storefront-announcement-strip">
+                            <i className="bi bi-megaphone-fill"></i>
+                            <span>{storefrontContext.announcementText}</span>
+                        </div>
+                    )}
+                    <div className="storefront-brand-card">
+                        <div className="storefront-brand-info">
+                            <div className="storefront-brand-kicker">
+                                <span>{storefrontContext.storeName}</span>
+                                {!storefrontContext.isPublished && (
+                                    <span className="status-badge-pill processing">Preview Mode</span>
+                                )}
+                            </div>
+                            <h1 className="storefront-brand-title">{storefrontContext.heroHeadline}</h1>
+                            <p className="storefront-brand-sub">{storefrontContext.heroSubheadline}</p>
+                            {(storefrontContext.storeAddress || storefrontContext.supportPhone) && (
+                                <div className="storefront-brand-meta">
+                                    {storefrontContext.storeAddress && (
+                                        <span><i className="bi bi-geo-alt"></i> {storefrontContext.storeAddress}</span>
+                                    )}
+                                    {storefrontContext.supportPhone && (
+                                        <span><i className="bi bi-telephone"></i> {storefrontContext.supportPhone}</span>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                        <div className="storefront-brand-actions">
+                            <Link to="/customer/products" className="btn-view-all-categories green-btn">
+                                <span>Shop All Products</span>
+                                <i className="bi bi-arrow-right"></i>
+                            </Link>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* User Profile Banner */}
             <CustomerUserBanner
                 buttonText="Make New Suggestion"

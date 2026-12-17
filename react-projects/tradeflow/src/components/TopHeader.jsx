@@ -8,7 +8,7 @@ import customerService from "../services/customerService";
 import adminNotificationService from "../services/adminNotificationService";
 import { getAdminUnreadCount, ADMIN_NOTIF_EVENT } from "../utils/adminNotifications";
 import { getStoredTheme, toggleTheme } from "../utils/theme";
-import { markStorefrontPreviewed } from "../utils/businessSetup";
+import { markStorefrontPreviewed, getStoredStorefrontPath } from "../utils/storefrontPreview";
 
 export default function TopHeader({ title = "Dashboard", onToggleSidebar }) {
     const navigate = useNavigate();
@@ -300,7 +300,7 @@ export default function TopHeader({ title = "Dashboard", onToggleSidebar }) {
 
             <div className="header-actions">
                 <Link
-                    to="/customer/dashboard"
+                    to={getStoredStorefrontPath()}
                     className="btn-view-storefront-header"
                     title="View Live Storefront"
                     onClick={() => markStorefrontPreviewed()}

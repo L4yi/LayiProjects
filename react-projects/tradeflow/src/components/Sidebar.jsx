@@ -3,7 +3,7 @@ import { NavLink, Link } from "react-router-dom";
 import { BrandLogo } from "./common";
 import { getSessionUser } from "../utils/session";
 import authService from "../services/authService";
-import { markStorefrontPreviewed } from "../utils/businessSetup";
+import { markStorefrontPreviewed, getStoredStorefrontPath } from "../utils/storefrontPreview";
 import { 
     canAccessStaffs, 
     canAccessCustomers, 
@@ -76,7 +76,15 @@ export default function Sidebar({ isOpen, onToggle, onClose }) {
 
                     <div className="nav-group-title" style={{ marginTop: "14px" }}>Sales channel</div>
                     <NavLink
-                        to="/customer/dashboard"
+                        to="/storefront-settings"
+                        onClick={onClose}
+                        className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}
+                    >
+                        <i className="bi bi-sliders"></i>
+                        <span>Storefront Settings</span>
+                    </NavLink>
+                    <NavLink
+                        to={getStoredStorefrontPath()}
                         onClick={() => {
                             markStorefrontPreviewed();
                             onClose?.();
