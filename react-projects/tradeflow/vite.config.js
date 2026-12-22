@@ -8,6 +8,15 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] })
   ],
+  server: {
+    proxy: {
+      '/tradeflow-api': {
+        target: 'https://tradeflow.niitwebdev.com.ng',
+        changeOrigin: true,
+        secure: true,
+      }
+    }
+  },
   build: {
     chunkSizeWarningLimit: 700,
     rollupOptions: {

@@ -1,6 +1,11 @@
 import axios from "axios";
 
-const rawBaseUrl = (typeof import.meta.env !== "undefined" ? import.meta.env?.VITE_API_BASE_URL : globalThis?.process?.env?.VITE_API_BASE_URL) || "https://tradeflow.niitwebdev.com.ng/tradeflow-api";
+const envBaseUrl = typeof import.meta.env !== "undefined" ? import.meta.env?.VITE_API_BASE_URL : globalThis?.process?.env?.VITE_API_BASE_URL;
+const isViteDevBrowser = typeof import.meta.env !== "undefined" && Boolean(import.meta.env?.DEV) && typeof window !== "undefined";
+const pointsAtProdTradeFlow = !envBaseUrl || envBaseUrl.startsWith("https://tradeflow.niitwebdev.com.ng/tradeflow-api");
+const rawBaseUrl = isViteDevBrowser && pointsAtProdTradeFlow
+    ? "/tradeflow-api"
+    : (envBaseUrl || "https://tradeflow.niitwebdev.com.ng/tradeflow-api");
 const baseUrl = rawBaseUrl.endsWith("/") ? rawBaseUrl : `${rawBaseUrl}/`;
 
 const api = axios.create({

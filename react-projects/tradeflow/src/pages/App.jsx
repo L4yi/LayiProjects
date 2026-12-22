@@ -12,6 +12,7 @@ import {
   canAccessCustomers, 
   canAccessTransactions, 
   canAccessReports,
+  canAccessDiscounts,
   isCustomer 
 } from "../utils/permissions";
 import { 
@@ -65,6 +66,7 @@ const Orders = lazy(() => import("./Orders"));
 const Transactions = lazy(() => import("./Transactions"));
 const Report = lazy(() => import("./Report"));
 const StorefrontSettings = lazy(() => import("./StorefrontSettings"));
+const Discounts = lazy(() => import("./Discounts"));
 
 // Customer Portal Pages
 const CustomerDashboard = lazy(() => import("./customer/CustomerDashboard"));
@@ -291,6 +293,14 @@ export const router = createBrowserRouter([
       {
         path: "/orders",
         element: S(Orders)
+      },
+      {
+        path: "/discounts",
+        element: (
+          <RoleRouteGuard permissionCheck={canAccessDiscounts}>
+            {S(Discounts)}
+          </RoleRouteGuard>
+        )
       },
       {
         path: "/transactions",

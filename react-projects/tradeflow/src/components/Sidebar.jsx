@@ -8,7 +8,8 @@ import {
     canAccessStaffs, 
     canAccessCustomers, 
     canAccessTransactions, 
-    canAccessReports 
+    canAccessReports,
+    canAccessDiscounts
 } from "../utils/permissions";
 
 export default function Sidebar({ isOpen, onToggle, onClose }) {
@@ -29,6 +30,7 @@ export default function Sidebar({ isOpen, onToggle, onClose }) {
         { to: "/products", icon: "bi bi-box-seam", label: "Products", visible: true },
         { to: "/customers", icon: "bi bi-people", label: "Customers", visible: canAccessCustomers(user) },
         { to: "/orders", icon: "bi bi-cart-check", label: "Orders", visible: true },
+        { to: "/discounts", icon: "bi bi-ticket-perforated", label: "Discounts", visible: canAccessDiscounts(user) },
         { to: "/transactions", icon: "bi bi-credit-card-2-front", label: "Transactions", visible: canAccessTransactions(user) },
         { to: "/report", icon: "bi bi-bar-chart-line", label: "Report", visible: canAccessReports(user) },
     ].filter(item => item.visible);

@@ -6,6 +6,11 @@ import { getDefaultPaymentMethod, OFFICIAL_BANK_DETAILS } from "../../utils/paym
 import orderService from "../../services/orderService";
 import setupService from "../../services/setupService";
 import customerService from "../../services/customerService";
+import {
+    normalizePromoCode,
+    validateAndCalculateDiscount,
+    incrementPromoUsage
+} from "../../utils/discounts";
 
 const DELIVERY_OPTIONS = [
     {
@@ -83,6 +88,9 @@ export default function CustomerCheckout() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [orderConfirmed, setOrderConfirmed] = useState(null);
     const [copiedBank, setCopiedBank] = useState(false);
+    const [promoInput, setPromoInput] = useState("");
+    const [appliedPromo, setAppliedPromo] = useState(null);
+    const [promoFeedback, setPromoFeedback] = useState({ type: "", text: "" });
 
     const handleCopyBankAcc = () => {
         try {
@@ -141,7 +149,8 @@ export default function CustomerCheckout() {
         setIsSubmitting(true);
 
         const fallbackOrderId = `ORD${Date.now()}`;
-        const totalAmount = subtotal + selectedDelivery.price;
+        const activeDiscount = appliedPromo ? Math.min(subtotal, appliedPromo.discountAmount || 0) : 0;
+        const totalAmount = Math.max(0, subtotal - activeDiscount) + selectedDelivery.price;
         const totalCount = cartItems.reduce((acc, i) => acc + (i.quantity || 1), 0);
 
         // Resolve or create a verified Customer ID in the database
@@ -222,6 +231,8 @@ export default function CustomerCheckout() {
             items: cartItems,
             itemCount: totalCount,
             subtotal,
+            discountAmount: activeDiscount,
+            promoCode: appliedPromo?.code || "",
             shippingFee: selectedDelivery.price,
             totalAmount,
             deliveryOption: selectedDelivery,
@@ -238,7 +249,10 @@ export default function CustomerCheckout() {
             console.warn("Could not save to local tradeflow_orders:", e);
         }
 
-        // Empty the cart
+        // Record promo usage & empty the cart
+        if (appliedPromo?.code) {
+            incrementPromoUsage(appliedPromo.code);
+        }
         clearCart();
         setIsSubmitting(false);
         setOrderConfirmed(completedOrder);
@@ -277,6 +291,12 @@ export default function CustomerCheckout() {
                             <span className="meta-label">Total Amount</span>
                             <strong className="meta-val text-brand-dark">₦ {orderConfirmed.totalAmount.toLocaleString()}</strong>
                         </div>
+                        {orderConfirmed.discountAmount > 0 && (
+                            <div className="meta-item">
+                                <span className="meta-label">Promo Applied ({orderConfirmed.promoCode})</span>
+                                <strong className="meta-val" style={{ color: "#15803d" }}>-₦ {orderConfirmed.discountAmount.toLocaleString()}</strong>
+                            </div>
+                        )}
                     </div>
 
                     <div className="order-details-recap">
@@ -336,8 +356,27 @@ export default function CustomerCheckout() {
         );
     }
 
+    const handleApplyPromo = () => {
+        const res = validateAndCalculateDiscount({ code: promoInput, subtotal });
+        if (!res.valid) {
+            setAppliedPromo(null);
+            setPromoFeedback({ type: "error", text: res.message });
+            return;
+        }
+        setPromoInput(res.code);
+        setAppliedPromo(res);
+        setPromoFeedback({ type: "success", text: res.message });
+    };
+
+    const handleRemovePromo = () => {
+        setAppliedPromo(null);
+        setPromoInput("");
+        setPromoFeedback({ type: "", text: "" });
+    };
+
     const shippingFee = selectedDelivery.price;
-    const grandTotal = subtotal + shippingFee;
+    const discountAmount = appliedPromo ? Math.min(subtotal, appliedPromo.discountAmount || 0) : 0;
+    const grandTotal = Math.max(0, subtotal - discountAmount) + shippingFee;
     const totalCount = cartItems.reduce((acc, i) => acc + (i.quantity || 1), 0);
 
     return (
@@ -624,11 +663,63 @@ export default function CustomerCheckout() {
                             ))}
                         </div>
 
+                        {/* Promo Code Redemption */}
+                        <div className="checkout-promo-box">
+                            <label className="checkout-promo-label" htmlFor="checkoutPromoInput">
+                                Promo / Discount Code
+                            </label>
+                            <div className="checkout-promo-row">
+                                <input
+                                    id="checkoutPromoInput"
+                                    type="text"
+                                    className="checkout-promo-input"
+                                    placeholder="e.g. WELCOME5"
+                                    value={promoInput}
+                                    disabled={Boolean(appliedPromo)}
+                                    onChange={(e) => setPromoInput(normalizePromoCode(e.target.value))}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter") {
+                                            e.preventDefault();
+                                            if (!appliedPromo) handleApplyPromo();
+                                        }
+                                    }}
+                                />
+                                {appliedPromo ? (
+                                    <button
+                                        type="button"
+                                        className="checkout-promo-btn remove"
+                                        onClick={handleRemovePromo}
+                                    >
+                                        Remove
+                                    </button>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        className="checkout-promo-btn"
+                                        onClick={handleApplyPromo}
+                                    >
+                                        Apply
+                                    </button>
+                                )}
+                            </div>
+                            {promoFeedback.text && (
+                                <p className={`checkout-promo-msg ${promoFeedback.type}`}>
+                                    {promoFeedback.text}
+                                </p>
+                            )}
+                        </div>
+
                         <div className="checkout-cost-breakdown">
                             <div className="cost-row">
                                 <span>Items Subtotal ({totalCount} item{totalCount > 1 ? "s" : ""})</span>
                                 <strong>₦ {subtotal.toLocaleString()}</strong>
                             </div>
+                            {discountAmount > 0 && (
+                                <div className="cost-row checkout-discount-row">
+                                    <span>Promo Discount ({appliedPromo?.code})</span>
+                                    <strong>- ₦ {discountAmount.toLocaleString()}</strong>
+                                </div>
+                            )}
                             <div className="cost-row">
                                 <span>Delivery Fee ({selectedDelivery.title.split(" ")[0]})</span>
                                 <strong>{shippingFee === 0 ? "FREE" : `₦ ${shippingFee.toLocaleString()}`}</strong>

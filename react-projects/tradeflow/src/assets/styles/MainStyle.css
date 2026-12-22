@@ -10138,7 +10138,18 @@ input.table-filter-search-input,
 
 @media (max-width: 991px) {
     .checkout-layout-grid {
-        grid-template-columns: 1fr !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .checkout-main-flow,
+    .checkout-sidebar-flow,
+    .checkout-card-section,
+    .checkout-summary-sticky-card,
+    .preview-item-row,
+    .preview-meta {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
     }
 
     .checkout-summary-sticky-card {
@@ -18425,5 +18436,210 @@ html.dark .btn-cancel-order:hover:not(:disabled) {
 
     .order-drawer-summary-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+/* ==========================================================================
+   MILESTONE B: ADMIN DISCOUNTS MANAGER & CUSTOMER CHECKOUT PROMO CODE
+   ========================================================================== */
+.discounts-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.discounts-editor-card {
+    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.discounts-editor-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.discounts-editor-sub {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--text-muted, #6b7280);
+}
+
+.discounts-error-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background-color: var(--alert-danger-bg, #fff6f6);
+    border: 1px solid var(--alert-danger-border, #f5c2c7);
+    color: var(--danger-color, #ef4444);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.discounts-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 18px;
+}
+
+.discounts-code-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.discounts-code-input-row .common-field-input {
+    flex: 1;
+}
+
+.discounts-active-toggle-wrap {
+    justify-content: center;
+}
+
+.discounts-checkbox-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--black-color, #111827);
+    cursor: pointer;
+    min-height: 40px;
+}
+
+.discounts-code-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.discounts-code-badge {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary-color, #143526);
+    letter-spacing: 0.4px;
+}
+
+.discounts-code-title {
+    font-size: 12px;
+    color: var(--text-muted, #6b7280);
+}
+
+/* Checkout Promo Box */
+.checkout-promo-box {
+    padding: 14px 0;
+    border-top: 1px solid #f1f5f9;
+    border-bottom: 1px solid #f1f5f9;
+    margin-bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.checkout-promo-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.checkout-promo-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.checkout-promo-input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background-color: #f8fafc;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1e293b;
+    letter-spacing: 0.4px;
+    outline: none;
+}
+
+.checkout-promo-input:focus {
+    border-color: #143526;
+    background-color: #ffffff;
+}
+
+.checkout-promo-btn {
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: 1px solid #143526;
+    background-color: #143526;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.checkout-promo-btn:hover {
+    background-color: #0e271c;
+}
+
+.checkout-promo-btn.remove {
+    background-color: #ffffff;
+    color: #ef4444;
+    border-color: #fecaca;
+}
+
+.checkout-promo-btn.remove:hover {
+    background-color: #fef2f2;
+}
+
+.checkout-promo-msg {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.checkout-promo-msg.success {
+    color: #15803d;
+}
+
+.checkout-promo-msg.error {
+    color: #dc2626;
+}
+
+.cost-row.checkout-discount-row strong {
+    color: #15803d;
+}
+
+[data-theme="dark"] .discounts-checkbox-row,
+[data-theme="dark"] .discounts-code-badge {
+    color: #f8fafc;
+}
+
+@media (max-width: 860px) {
+    .discounts-metrics-grid,
+    .discounts-form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 540px) {
+    .checkout-promo-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .checkout-promo-btn {
+        width: 100%;
     }
 }

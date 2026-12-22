@@ -6,6 +6,7 @@ const env = initTestEnv();
 
 const { addToCart, clearCart, getCartSubtotal, getCartCount } = await import("../../src/utils/cart.js");
 const { getDefaultPaymentMethod, setDefaultPaymentMethod, getWalletBalance } = await import("../../src/utils/payment.js");
+const { validateAndCalculateDiscount } = await import("../../src/utils/discounts.js");
 
 describe("Integration: End-to-End Checkout Calculation Flow", () => {
     beforeEach(() => {
@@ -26,13 +27,13 @@ describe("Integration: End-to-End Checkout Calculation Flow", () => {
         const shippingFee = subtotal > 100000 ? 0 : 3500; // Free delivery over ₦100k
         assert.equal(shippingFee, 0);
 
-        // 3. Discount voucher simulation (5% promotional coupon)
-        const discountRate = 0.05;
-        const discountAmount = Math.round(subtotal * discountRate);
-        assert.equal(discountAmount, 6750);
+        // 3. Live promo voucher calculation (seeded WELCOME5 5% off coupon)
+        const promoResult = validateAndCalculateDiscount({ code: "WELCOME5", subtotal });
+        assert.equal(promoResult.valid, true);
+        assert.equal(promoResult.discountAmount, 6750);
 
         // 4. Final payable total
-        const finalTotal = subtotal + shippingFee - discountAmount;
+        const finalTotal = subtotal + shippingFee - promoResult.discountAmount;
         assert.equal(finalTotal, 128250);
 
         // 5. Payment method verification

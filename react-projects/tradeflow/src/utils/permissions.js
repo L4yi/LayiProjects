@@ -110,6 +110,11 @@ export function canConfirmOrders(user = null) {
     return role === "SUPER_ADMIN" || role === "ADMIN" || role === "STAFF";
 }
 
+export function canAccessDiscounts(user = null) {
+    const role = getNormalizedRole(user);
+    return role === "SUPER_ADMIN" || role === "ADMIN";
+}
+
 export default {
     getNormalizedRole,
     isSuperAdmin,
@@ -123,5 +128,6 @@ export default {
     canManageCatalog,
     canEditCustomer,
     canDeleteCustomer,
-    canConfirmOrders
+    canConfirmOrders,
+    canAccessDiscounts
 };
