@@ -1,12 +1,10 @@
-import { VERIFIED_FALLBACK_CATEGORIES, VERIFIED_FALLBACK_PRODUCTS } from "../../data/fallbackData";
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import CustomerUserBanner from "../../components/CustomerUserBanner";
 import CategoryCard from "../../components/CategoryCard";
 import ProductItemCard from "../../components/ProductItemCard";
 import { PageSkeleton } from "../../components/common";
-import categoryService from "../../services/categoryService";
-import productService from "../../services/productService";
+import { fetchNormalizedCatalog } from "../../services/catalogService";
 import { getBusinessStoreMeta, resolveStorefrontContext } from "../../utils/businessSetup";
 
 
@@ -30,57 +28,9 @@ export default function CustomerDashboard() {
     useEffect(() => {
         const loadStorefrontData = async () => {
             try {
-                const [catRes, prodRes] = await Promise.allSettled([
-                    categoryService.fetchAllCategories(),
-                    productService.fetchAllProducts()
-                ]);
-
-                const rawProducts = (prodRes.status === "fulfilled" && prodRes.value?.success && Array.isArray(prodRes.value?.data) && prodRes.value.data.length > 0)
-                    ? prodRes.value.data
-                    : [];
-
-                if (catRes.status === "fulfilled" && catRes.value?.success && Array.isArray(catRes.value?.data) && catRes.value.data.length > 0) {
-                    const productCountByCat = new Map();
-                    for (const p of rawProducts) {
-                        const cId = p.categories_id || p.categoryId || p.category_id;
-                        if (cId) productCountByCat.set(cId, (productCountByCat.get(cId) || 0) + 1);
-                    }
-                    setCategories(catRes.value.data.map(cat => {
-                        const catId = cat.categories_id || cat.categoryId || cat.id;
-                        const catName = cat.categories_name || cat.category_name || cat.name || "Category";
-                        const matchCount = productCountByCat.get(catId) || 0;
-                        return {
-                            id: catId,
-                            title: catName,
-                            badge: cat.status_name || (String(cat.status_id) === "2" ? "Inactive" : "Active"),
-                            image: cat.image || cat.imageUrl || cat.category_image || cat.categoryImage || cat.image_url || null,
-                            itemCount: matchCount > 0 ? `${matchCount} ${matchCount === 1 ? "Item" : "Items"}` : "0 Items"
-                        };
-                    }));
-                } else {
-                    setCategories(VERIFIED_FALLBACK_CATEGORIES);
-                }
-
-                if (rawProducts.length > 0) {
-                    setProducts(rawProducts.map(prod => {
-                        const directImg = prod.image || prod.imageUrl || prod.product_image || prod.productImage || prod.image_url;
-                        return {
-                            id: prod.product_id || prod.productId || prod.id,
-                            name: prod.product_name || prod.name || "Product",
-                            subtitle: prod.categories_name || prod.category_name || "Retail",
-                            rating: 5,
-                            price: `₦ ${Number(prod.product_price || prod.price || 0).toLocaleString()}`,
-                            oldPrice: `₦ ${(Number(prod.product_price || prod.price || 0) * 1.15).toLocaleString()}`,
-                            image: directImg || ""
-                        };
-                    }));
-                } else {
-                    setProducts(VERIFIED_FALLBACK_PRODUCTS);
-                }
-            } catch (err) {
-                console.error("Failed to load storefront metrics:", err);
-                setCategories(VERIFIED_FALLBACK_CATEGORIES);
-                setProducts(VERIFIED_FALLBACK_PRODUCTS);
+                const { categories: nextCategories, products: nextProducts } = await fetchNormalizedCatalog();
+                setCategories(nextCategories);
+                setProducts(nextProducts);
             } finally {
                 setIsLoading(false);
             }
