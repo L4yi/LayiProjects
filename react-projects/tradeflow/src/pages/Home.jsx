@@ -1,39 +1,89 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { BrandLogo } from "../components/common";
+import { BrandLogo, PageSkeleton } from "../components/common";
 import CategoryCard from "../components/CategoryCard";
 import ProductItemCard from "../components/ProductItemCard";
-import { VERIFIED_FALLBACK_CATEGORIES, VERIFIED_FALLBACK_PRODUCTS } from "../data/fallbackData";
-import { fetchNormalizedCatalog } from "../services/catalogService";
+import categoryService from "../services/categoryService";
+import productService from "../services/productService";
+import { normalizeCategoryList, normalizeProductList } from "../utils/catalogNormalize";
+import { getCartCount } from "../utils/cart";
+import { getSessionUser } from "../utils/session";
 import "../assets/styles/landing.css";
 
 const SHOPPER_FEATURES = [
-    "Browse verified categories and live product inventory",
-    "Save favorites to your wishlist and move items to cart in one tap",
-    "Pay securely via wallet balance, bank transfer, or cash on delivery",
-    "Follow six-step shipment milestones and download receipts",
+    "Browse verified categories and real-time stock counts",
+    "Sync cart items, wishlist favorites, and saved addresses",
+    "Pay with wallet balance, bank transfer, or cash on delivery",
+    "Follow six-step delivery milestones and order receipts",
 ];
 
-const OPERATIONS_FEATURES = [
-    "Open a store and publish your custom /s/store-name catalog link",
-    "Organize retail categories, stock levels, and product pricing",
-    "Customize storefront announcements, hero headlines, and contact details",
-    "Fulfill customer orders and monitor verified transaction revenue",
+const MERCHANT_FEATURES = [
+    "Manage product inventory, pricing, and active categories",
+    "Track fulfillment and payment status per customer order",
+    "Customize your shareable storefront page and announcement bar",
+    "Access unified role-verified tools from one sign-in portal",
 ];
 
 export default function Home() {
     const navigate = useNavigate();
-    const [searchQuery, setSearchQuery] = useState("");
-    const [categories, setCategories] = useState(VERIFIED_FALLBACK_CATEGORIES);
-    const [products, setProducts] = useState(VERIFIED_FALLBACK_PRODUCTS);
+    const [categories, setCategories] = useState([]);
+    const [products, setProducts] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [catalogSearch, setCatalogSearch] = useState("");
+    const [orderRef, setOrderRef] = useState("");
+    const [cartCount, setCartCount] = useState(() => getCartCount());
+    const [featuredImgFailed, setFeaturedImgFailed] = useState(false);
+
+    const sessionUser = getSessionUser();
+    const isSignedIn = Boolean(sessionUser?.isAuthenticated);
+
+    useEffect(() => {
+        const handleCartSync = () => setCartCount(getCartCount());
+        window.addEventListener("tradeflow_cart_update", handleCartSync);
+        return () => window.removeEventListener("tradeflow_cart_update", handleCartSync);
+    }, []);
 
     useEffect(() => {
         let isMounted = true;
-        fetchNormalizedCatalog().then(({ categories: nextCats, products: nextProds }) => {
-            if (!isMounted) return;
-            if (nextCats.length > 0) setCategories(nextCats);
-            if (nextProds.length > 0) setProducts(nextProds);
-        });
+
+        const loadPublicStorefront = async () => {
+            try {
+                const [catRes, prodRes] = await Promise.allSettled([
+                    categoryService.fetchAllCategories(),
+                    productService.fetchAllProducts(),
+                ]);
+
+                if (!isMounted) return;
+
+                const rawProducts =
+                    prodRes.status === "fulfilled" &&
+                    prodRes.value?.success &&
+                    Array.isArray(prodRes.value?.data) &&
+                    prodRes.value.data.length > 0
+                        ? prodRes.value.data
+                        : [];
+
+                const rawCategories =
+                    catRes.status === "fulfilled" &&
+                    catRes.value?.success &&
+                    Array.isArray(catRes.value?.data) &&
+                    catRes.value.data.length > 0
+                        ? catRes.value.data
+                        : [];
+
+                setCategories(normalizeCategoryList(rawCategories, rawProducts));
+                setProducts(normalizeProductList(rawProducts));
+            } catch {
+                if (isMounted) {
+                    setCategories(normalizeCategoryList());
+                    setProducts(normalizeProductList());
+                }
+            } finally {
+                if (isMounted) setIsLoading(false);
+            }
+        };
+
+        loadPublicStorefront();
         return () => {
             isMounted = false;
         };
@@ -41,58 +91,68 @@ export default function Home() {
 
     const handleCatalogSearch = (e) => {
         e.preventDefault();
-        const trimmed = searchQuery.trim();
-        if (trimmed) {
-            navigate(`/customer/products?search=${encodeURIComponent(trimmed)}`);
+        const term = catalogSearch.trim();
+        if (term) {
+            navigate(`/customer/products?search=${encodeURIComponent(term)}`);
         } else {
             navigate("/customer/products");
         }
     };
 
-    const heroProducts = products.slice(0, 2);
+    const handleTrackSubmit = (e) => {
+        e.preventDefault();
+        const term = orderRef.trim();
+        if (term) {
+            navigate(`/customer/track-order?orderId=${encodeURIComponent(term)}`);
+        } else {
+            navigate("/customer/track-order");
+        }
+    };
+
+    const spotlightProduct = products[0] || null;
     const featuredCategories = categories.slice(0, 4);
-    const featuredProducts = products.slice(0, 4);
+    const featuredProducts = products.slice(0, 8);
 
     return (
-        <div className="tf-landing">
+        <div className="tf-landing customer-portal-section">
             <header className="tf-landing-header">
                 <div className="tf-landing-shell tf-landing-header-inner">
-                    <div className="tf-landing-header-left">
+                    <div className="tf-header-brand-group">
                         <BrandLogo to="/" height={30} />
-
                         <nav className="tf-landing-nav" aria-label="Primary navigation">
-                            <Link to="/customer/dashboard" className="header-pill-btn tf-pill-nav">
-                                <i className="bi bi-shop"></i>
-                                <span>Storefront</span>
+                            <Link to="/customer/dashboard" className="tf-landing-nav-link">
+                                Storefront
                             </Link>
-                            <Link to="/customer/categories" className="header-pill-btn tf-pill-nav">
-                                <i className="bi bi-tags"></i>
-                                <span>Categories</span>
+                            <Link to="/customer/categories" className="tf-landing-nav-link">
+                                Categories
                             </Link>
-                            <Link to="/customer/track-order" className="header-pill-btn tf-pill-nav">
-                                <i className="bi bi-truck"></i>
-                                <span>Track Order</span>
+                            <Link to="/customer/track-order" className="tf-landing-nav-link">
+                                Track Order
                             </Link>
                         </nav>
                     </div>
 
-                    <form className="header-search cust-search-bar tf-landing-search" onSubmit={handleCatalogSearch}>
+                    <form className="tf-landing-search" onSubmit={handleCatalogSearch}>
                         <input
                             type="text"
-                            className="search-input"
+                            className="tf-landing-search-input"
                             placeholder="Search products, brands and categories..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
+                            value={catalogSearch}
+                            onChange={(e) => setCatalogSearch(e.target.value)}
                             aria-label="Search storefront products"
                         />
-                        <button type="submit" className="search-submit-btn" title="Search catalog" aria-label="Search catalog">
-                            <i className="bi bi-search search-icon"></i>
+                        <button type="submit" className="tf-landing-search-btn" aria-label="Search catalog">
+                            <i className="bi bi-search" aria-hidden="true"></i>
                         </button>
                     </form>
 
                     <div className="tf-landing-actions">
+                        <Link to="/customer/cart" className="tf-header-cart-link" aria-label="Shopping Cart">
+                            <i className="bi bi-cart3" aria-hidden="true"></i>
+                            {cartCount > 0 && <span className="tf-header-cart-badge">{cartCount}</span>}
+                        </Link>
                         <Link to="/signin" className="tf-btn tf-btn-secondary">
-                            Sign In
+                            {isSignedIn ? "Workspace" : "Sign In"}
                         </Link>
                         <Link to="/business/signup" className="tf-btn tf-btn-primary">
                             Open a Store
@@ -101,17 +161,17 @@ export default function Home() {
                 </div>
 
                 <div className="tf-landing-mobile-bar tf-landing-shell">
-                    <form className="header-search cust-search-bar tf-landing-mobile-search" onSubmit={handleCatalogSearch}>
+                    <form className="tf-landing-mobile-search" onSubmit={handleCatalogSearch}>
                         <input
                             type="text"
-                            className="search-input"
-                            placeholder="Search products and categories..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            aria-label="Search storefront products on mobile"
+                            className="tf-landing-search-input"
+                            placeholder="Search catalog products..."
+                            value={catalogSearch}
+                            onChange={(e) => setCatalogSearch(e.target.value)}
+                            aria-label="Search storefront products"
                         />
-                        <button type="submit" className="search-submit-btn" title="Search catalog" aria-label="Search catalog">
-                            <i className="bi bi-search search-icon"></i>
+                        <button type="submit" className="tf-landing-search-btn" aria-label="Search catalog">
+                            <i className="bi bi-search" aria-hidden="true"></i>
                         </button>
                     </form>
                     <nav className="tf-landing-mobile-nav" aria-label="Mobile navigation">
@@ -127,6 +187,9 @@ export default function Home() {
                         <Link to="/customer/track-order" className="tf-landing-nav-link">
                             Track Order
                         </Link>
+                        <Link to="/customer/cart" className="tf-landing-nav-link">
+                            Cart{cartCount > 0 ? ` (${cartCount})` : ""}
+                        </Link>
                         <Link to="/customer/signup" className="tf-landing-nav-link">
                             Customer Sign Up
                         </Link>
@@ -135,79 +198,91 @@ export default function Home() {
             </header>
 
             <main className="tf-landing-main tf-landing-shell">
-                {/* Hero Showcase Matching Customer Portal Panel Card Vibe */}
+                {/* Customer-Matched Storefront Hero Panel */}
                 <section className="customer-panel-card tf-hero-panel" aria-labelledby="tf-hero-heading">
                     <div className="tf-hero-grid">
                         <div className="tf-hero-copy">
+                            <span className="tf-hero-kicker">TradeFlow Retail &amp; Storefront Workspace</span>
                             <h1 id="tf-hero-heading" className="tf-hero-title">
-                                Shop live retail inventory or launch your TradeFlow store.
+                                Shop verified catalog inventory or open your own storefront.
                             </h1>
                             <p className="tf-hero-subtitle">
-                                Explore curated product categories, save items to your wishlist, check out with wallet, bank transfer, or cash, and track deliveries across six live milestones.
+                                Browse live product categories, save favorites to your wishlist, track delivery milestones, or run your store inventory from one workspace.
                             </p>
-
                             <div className="tf-hero-cta-row">
                                 <Link to="/customer/dashboard" className="tf-btn tf-btn-primary">
                                     <span>Explore Storefront</span>
                                     <i className="bi bi-arrow-right" aria-hidden="true"></i>
                                 </Link>
                                 <Link to="/business/signup" className="tf-btn tf-btn-secondary">
-                                    <i className="bi bi-shop" aria-hidden="true"></i>
-                                    <span>Open a Store</span>
+                                    Open a Store
                                 </Link>
-                                <Link to="/signin" className="tf-btn tf-btn-ghost">
-                                    <span>Sign In</span>
+                                <Link to="/customer/signup" className="tf-btn tf-btn-secondary">
+                                    Create Shopper Account
                                 </Link>
                             </div>
 
-                            <ul className="tf-hero-highlights">
-                                <li>
-                                    <i className="bi bi-check-circle-fill" aria-hidden="true"></i>
-                                    <span>Verified catalog synced directly with live inventory</span>
-                                </li>
-                                <li>
-                                    <i className="bi bi-check-circle-fill" aria-hidden="true"></i>
-                                    <span>Instant receipts &amp; six-step delivery tracking</span>
-                                </li>
-                            </ul>
+                            <form className="tf-track-inline-box" onSubmit={handleTrackSubmit}>
+                                <div className="tf-track-inline-input-wrap">
+                                    <i className="bi bi-truck" aria-hidden="true"></i>
+                                    <input
+                                        type="text"
+                                        value={orderRef}
+                                        onChange={(e) => setOrderRef(e.target.value)}
+                                        placeholder="Track order by ID (e.g. ORD20261111143445)"
+                                        aria-label="Order reference number"
+                                    />
+                                </div>
+                                <button type="submit" className="tf-btn tf-btn-secondary tf-track-btn">
+                                    Track Order
+                                </button>
+                            </form>
                         </div>
 
-                        <div className="tf-hero-showcase" aria-label="Featured live storefront picks">
-                            <div className="tf-showcase-head">
-                                <div className="tf-showcase-title-wrap">
-                                    <span className="panel-accent-icon green-accent tf-showcase-icon">
-                                        <i className="bi bi-bag-check-fill" aria-hidden="true"></i>
-                                    </span>
-                                    <div>
-                                        <h2 className="tf-showcase-title">Live Storefront Preview</h2>
-                                        <p className="tf-showcase-sub">Ready for instant checkout</p>
+                        <div className="tf-hero-spotlight" aria-label="Featured Storefront Item">
+                            {spotlightProduct ? (
+                                <div className="tf-spotlight-card">
+                                    <div className="tf-spotlight-top">
+                                        <span className="tf-spotlight-label">Featured Storefront Item</span>
+                                        <span className="tf-spotlight-cat">{spotlightProduct.subtitle}</span>
+                                    </div>
+                                    <Link to={`/customer/product/${spotlightProduct.id}`} className="tf-spotlight-media">
+                                        {spotlightProduct.image && !featuredImgFailed ? (
+                                            <img
+                                                src={spotlightProduct.image}
+                                                alt={spotlightProduct.name}
+                                                onError={() => setFeaturedImgFailed(true)}
+                                            />
+                                        ) : (
+                                            <div className="tf-spotlight-placeholder">
+                                                <i className="bi bi-box-seam" aria-hidden="true"></i>
+                                            </div>
+                                        )}
+                                    </Link>
+                                    <div className="tf-spotlight-body">
+                                        <h2 className="tf-spotlight-name">{spotlightProduct.name}</h2>
+                                        <div className="tf-spotlight-pricing">
+                                            <span className="current-price">{spotlightProduct.price}</span>
+                                            {spotlightProduct.oldPrice && (
+                                                <span className="old-price">{spotlightProduct.oldPrice}</span>
+                                            )}
+                                        </div>
+                                        <Link
+                                            to={`/customer/product/${spotlightProduct.id}`}
+                                            className="btn-view-details"
+                                        >
+                                            View Details
+                                        </Link>
                                     </div>
                                 </div>
-                                <Link to="/customer/products" className="tf-showcase-link">
-                                    <span>All Products</span>
-                                    <i className="bi bi-chevron-right" aria-hidden="true"></i>
-                                </Link>
-                            </div>
-
-                            <div className="tf-showcase-grid">
-                                {heroProducts.map((prod) => (
-                                    <ProductItemCard
-                                        key={`hero-${prod.id}`}
-                                        id={prod.id}
-                                        name={prod.name}
-                                        subtitle={prod.subtitle}
-                                        rating={prod.rating}
-                                        price={prod.price}
-                                        oldPrice={prod.oldPrice}
-                                        image={prod.image}
-                                    />
-                                ))}
-                            </div>
+                            ) : (
+                                <PageSkeleton variant="card" />
+                            )}
                         </div>
                     </div>
                 </section>
 
-                {/* Shop by Category Section (Identical Customer Card Architecture) */}
+                {/* Live Product Categories Panel (matches CustomerDashboard) */}
                 <section className="customer-panel-card" aria-labelledby="tf-categories-heading">
                     <div className="panel-card-header">
                         <div className="panel-title-group">
@@ -215,13 +290,14 @@ export default function Home() {
                                 <i className="bi bi-grid-1x2-fill" aria-hidden="true"></i>
                             </div>
                             <div>
-                                <h2 id="tf-categories-heading" className="panel-title">Shop by Category</h2>
+                                <h2 id="tf-categories-heading" className="panel-title">
+                                    Product Categories
+                                </h2>
                                 <p className="panel-subtitle">
                                     Explore verified categories fetched directly from our catalog
                                 </p>
                             </div>
                         </div>
-
                         <div className="panel-header-actions">
                             <Link to="/customer/categories" className="btn-view-all-categories green-btn">
                                 <span>View All Categories</span>
@@ -230,148 +306,151 @@ export default function Home() {
                         </div>
                     </div>
 
-                    <div className="customer-categories-grid">
-                        {featuredCategories.map((cat) => (
-                            <CategoryCard
-                                key={cat.id}
-                                id={cat.id}
-                                title={cat.title}
-                                badge={cat.badge}
-                                image={cat.image}
-                                itemCount={cat.itemCount}
-                            />
-                        ))}
-                    </div>
+                    {isLoading ? (
+                        <PageSkeleton variant="category-grid" />
+                    ) : (
+                        <div className="customer-categories-grid">
+                            {featuredCategories.map((cat) => (
+                                <CategoryCard
+                                    key={cat.id}
+                                    id={cat.id}
+                                    title={cat.title}
+                                    badge={cat.badge}
+                                    image={cat.image}
+                                    itemCount={cat.itemCount}
+                                />
+                            ))}
+                        </div>
+                    )}
                 </section>
 
-                {/* Featured Storefront Products Section */}
+                {/* Live Top Sales Products Panel (matches CustomerDashboard) */}
                 <section className="customer-panel-card" aria-labelledby="tf-products-heading">
                     <div className="panel-card-header">
                         <div className="panel-title-group">
                             <div className="panel-accent-icon green-accent">
-                                <i className="bi bi-bag-heart-fill" aria-hidden="true"></i>
+                                <i className="bi bi-box-seam" aria-hidden="true"></i>
                             </div>
                             <div>
-                                <h2 id="tf-products-heading" className="panel-title">Top Storefront Products</h2>
+                                <h2 id="tf-products-heading" className="panel-title">
+                                    Top Sales Products
+                                </h2>
                                 <p className="panel-subtitle">
-                                    Save favorites to your wishlist or open any product to view details and buy
+                                    Live products ready for wishlist, cart, and verified checkout
                                 </p>
                             </div>
                         </div>
-
                         <div className="panel-header-actions">
                             <Link to="/customer/products" className="btn-view-all-categories green-btn">
-                                <span>Shop All Products</span>
+                                <span>Browse Full Catalog</span>
                                 <i className="bi bi-chevron-right" aria-hidden="true"></i>
                             </Link>
                         </div>
                     </div>
 
-                    <div className="customer-products-grid">
-                        {featuredProducts.map((prod) => (
-                            <ProductItemCard
-                                key={prod.id}
-                                id={prod.id}
-                                name={prod.name}
-                                subtitle={prod.subtitle}
-                                rating={prod.rating}
-                                price={prod.price}
-                                oldPrice={prod.oldPrice}
-                                image={prod.image}
-                            />
-                        ))}
-                    </div>
+                    {isLoading ? (
+                        <PageSkeleton variant="product-grid" />
+                    ) : (
+                        <div className="customer-products-grid">
+                            {featuredProducts.map((prod) => (
+                                <ProductItemCard
+                                    key={prod.id}
+                                    id={prod.id}
+                                    name={prod.name}
+                                    subtitle={prod.subtitle}
+                                    rating={prod.rating}
+                                    price={prod.price}
+                                    oldPrice={prod.oldPrice}
+                                    image={prod.image}
+                                />
+                            ))}
+                        </div>
+                    )}
                 </section>
 
-                {/* Customer Experience vs. Business Store Setup */}
-                <section className="tf-cards-grid-2" aria-labelledby="tf-workspaces-heading">
-                    <h2 id="tf-workspaces-heading" className="sr-only">
-                        Customer Shopping and Merchant Store Tools
-                    </h2>
+                {/* Customer & Merchant Workspaces */}
+                <section className="customer-panel-card" aria-labelledby="tf-workspaces-heading">
+                    <div className="panel-card-header">
+                        <div className="panel-title-group">
+                            <div className="panel-accent-icon green-accent">
+                                <i className="bi bi-shop" aria-hidden="true"></i>
+                            </div>
+                            <div>
+                                <h2 id="tf-workspaces-heading" className="panel-title">
+                                    Built for Shoppers and Store Owners
+                                </h2>
+                                <p className="panel-subtitle">
+                                    Unified sign-in routes each account straight to the right workspace
+                                </p>
+                            </div>
+                        </div>
+                    </div>
 
-                    <div className="customer-panel-card tf-role-card">
-                        <div className="panel-card-header tf-role-card-header">
-                            <div className="panel-title-group">
-                                <div className="panel-accent-icon green-accent">
-                                    <i className="bi bi-cart-check-fill" aria-hidden="true"></i>
-                                </div>
-                                <div>
-                                    <h3 className="panel-title tf-role-card-title">For Shoppers</h3>
-                                    <p className="panel-subtitle">Smooth storefront browsing to delivery</p>
-                                </div>
+                    <div className="tf-cards-grid-2">
+                        <div className="tf-pathway-card">
+                            <h3 className="tf-card-title">Customer Storefront</h3>
+                            <p className="tf-card-body">
+                                Everything shoppers need from catalog browsing to six-step delivery tracking.
+                            </p>
+                            <ul className="tf-feature-list">
+                                {SHOPPER_FEATURES.map((feat) => (
+                                    <li key={feat}>
+                                        <i className="bi bi-check-circle-fill" aria-hidden="true"></i>
+                                        <span>{feat}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                            <div className="tf-pathway-actions">
+                                <Link to="/customer/dashboard" className="tf-btn tf-btn-primary">
+                                    Enter Storefront
+                                </Link>
+                                <Link to="/customer/signup" className="tf-btn tf-btn-secondary">
+                                    Customer Sign Up
+                                </Link>
                             </div>
                         </div>
 
-                        <ul className="tf-feature-list">
-                            {SHOPPER_FEATURES.map((feat) => (
-                                <li key={feat}>
-                                    <i className="bi bi-check-circle-fill" aria-hidden="true"></i>
-                                    <span>{feat}</span>
-                                </li>
-                            ))}
-                        </ul>
-
-                        <div className="tf-role-card-actions">
-                            <Link to="/customer/dashboard" className="btn-view-all-categories green-btn">
-                                <span>Open Storefront</span>
-                                <i className="bi bi-arrow-right" aria-hidden="true"></i>
-                            </Link>
-                            <Link to="/customer/signup" className="tf-card-link">
-                                <span>Create Customer Account</span>
-                            </Link>
-                        </div>
-                    </div>
-
-                    <div className="customer-panel-card tf-role-card">
-                        <div className="panel-card-header tf-role-card-header">
-                            <div className="panel-title-group">
-                                <div className="panel-accent-icon green-accent">
-                                    <i className="bi bi-shop-window" aria-hidden="true"></i>
-                                </div>
-                                <div>
-                                    <h3 className="panel-title tf-role-card-title">For Business Owners</h3>
-                                    <p className="panel-subtitle">Launch your catalog &amp; fulfill orders</p>
-                                </div>
+                        <div className="tf-pathway-card">
+                            <h3 className="tf-card-title">Merchant Workspace</h3>
+                            <p className="tf-card-body">
+                                Launch a store, organize product stock, fulfill orders, and customize your storefront URL.
+                            </p>
+                            <ul className="tf-feature-list">
+                                {MERCHANT_FEATURES.map((feat) => (
+                                    <li key={feat}>
+                                        <i className="bi bi-check-circle-fill" aria-hidden="true"></i>
+                                        <span>{feat}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                            <div className="tf-pathway-actions">
+                                <Link to="/business/signup" className="tf-btn tf-btn-primary">
+                                    Open a Store
+                                </Link>
+                                <Link to="/signin" className="tf-btn tf-btn-secondary">
+                                    Sign In
+                                </Link>
                             </div>
-                        </div>
-
-                        <ul className="tf-feature-list">
-                            {OPERATIONS_FEATURES.map((feat) => (
-                                <li key={feat}>
-                                    <i className="bi bi-check-circle-fill" aria-hidden="true"></i>
-                                    <span>{feat}</span>
-                                </li>
-                            ))}
-                        </ul>
-
-                        <div className="tf-role-card-actions">
-                            <Link to="/business/signup" className="btn-view-all-categories green-btn">
-                                <span>Open a Store</span>
-                                <i className="bi bi-arrow-right" aria-hidden="true"></i>
-                            </Link>
-                            <Link to="/signin" className="tf-card-link">
-                                <span>Merchant Sign In</span>
-                            </Link>
                         </div>
                     </div>
                 </section>
 
-                {/* Bottom Storefront & Merchant CTA */}
+                {/* Bottom Storefront / Merchant Callout */}
                 <section className="tf-cta-banner" aria-labelledby="tf-cta-heading">
                     <div className="tf-cta-copy">
                         <h2 id="tf-cta-heading" className="tf-cta-title">
-                            Ready to shop or launch your store on TradeFlow?
+                            Ready to shop or launch your store?
                         </h2>
                         <p className="tf-cta-subtitle">
-                            Enter the customer storefront immediately or register your business to customize products, categories, and live fulfillment.
+                            Open your merchant workspace in two quick steps, or create a shopper account to save favorites and track deliveries.
                         </p>
                     </div>
                     <div className="tf-cta-actions">
-                        <Link to="/customer/dashboard" className="tf-btn tf-btn-light">
-                            Explore Storefront
-                        </Link>
-                        <Link to="/business/signup" className="tf-btn tf-btn-outline-light">
+                        <Link to="/business/signup" className="tf-btn tf-btn-light">
                             Open a Store
+                        </Link>
+                        <Link to="/customer/dashboard" className="tf-btn tf-btn-outline-light">
+                            Browse Storefront
                         </Link>
                     </div>
                 </section>

@@ -1,11 +1,14 @@
+import { VERIFIED_FALLBACK_CATEGORIES, VERIFIED_FALLBACK_PRODUCTS } from "../../data/fallbackData";
 import { useState, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import CustomerUserBanner from "../../components/CustomerUserBanner";
 import CategoryCard from "../../components/CategoryCard";
 import ProductItemCard from "../../components/ProductItemCard";
 import { PageSkeleton } from "../../components/common";
-import { fetchNormalizedCatalog } from "../../services/catalogService";
+import categoryService from "../../services/categoryService";
+import productService from "../../services/productService";
 import { getBusinessStoreMeta, resolveStorefrontContext } from "../../utils/businessSetup";
+import { normalizeCategoryList, normalizeProductList } from "../../utils/catalogNormalize";
 
 
 
@@ -28,9 +31,24 @@ export default function CustomerDashboard() {
     useEffect(() => {
         const loadStorefrontData = async () => {
             try {
-                const { categories: nextCategories, products: nextProducts } = await fetchNormalizedCatalog();
-                setCategories(nextCategories);
-                setProducts(nextProducts);
+                const [catRes, prodRes] = await Promise.allSettled([
+                    categoryService.fetchAllCategories(),
+                    productService.fetchAllProducts()
+                ]);
+
+                const rawProducts = (prodRes.status === "fulfilled" && prodRes.value?.success && Array.isArray(prodRes.value?.data) && prodRes.value.data.length > 0)
+                    ? prodRes.value.data
+                    : [];
+                const rawCategories = (catRes.status === "fulfilled" && catRes.value?.success && Array.isArray(catRes.value?.data) && catRes.value.data.length > 0)
+                    ? catRes.value.data
+                    : [];
+
+                setCategories(normalizeCategoryList(rawCategories, rawProducts));
+                setProducts(normalizeProductList(rawProducts));
+            } catch (err) {
+                console.error("Failed to load storefront metrics:", err);
+                setCategories(VERIFIED_FALLBACK_CATEGORIES);
+                setProducts(VERIFIED_FALLBACK_PRODUCTS);
             } finally {
                 setIsLoading(false);
             }

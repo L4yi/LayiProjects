@@ -1,8 +1,8 @@
-/* TradeFlow Landing Page Styles (matches Customer Storefront card, typography & header tokens) */
+/* TradeFlow Landing Page Styles (matched to Customer Portal .customer-portal-section, .customer-panel-card, & .customer-product-card) */
 
 .tf-landing {
     min-height: 100vh;
-    background-color: var(--dashboard-bg, #f8fafc);
+    background-color: #f4f6f8;
     color: var(--black-color, #111827);
     font-family: body-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     display: flex;
@@ -11,29 +11,16 @@
 
 .tf-landing-shell {
     width: 100%;
-    max-width: 1240px;
+    max-width: 1320px;
     margin: 0 auto;
-    padding-left: 24px;
-    padding-right: 24px;
+    padding-left: 28px;
+    padding-right: 28px;
 }
 
-.sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-}
-
-/* Header matching .customer-top-header */
+/* Header (mirrors .customer-top-header) */
 .tf-landing-header {
-    background-color: var(--card-bg-color, #ffffff);
-    border-bottom: 1px solid #e2e8f0;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+    background-color: #ffffff;
+    border-bottom: 1px solid #e5e7eb;
     position: sticky;
     top: 0;
     z-index: 40;
@@ -44,71 +31,75 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 18px;
+    gap: 20px;
 }
 
-.tf-landing-header-left {
+.tf-header-brand-group {
     display: flex;
     align-items: center;
-    gap: 20px;
+    gap: 24px;
     flex-shrink: 0;
 }
 
 .tf-landing-nav {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 18px;
 }
 
-.tf-pill-nav {
-    text-decoration: none;
-    height: 38px;
-    padding: 0 14px;
-    border-radius: 20px;
-    border: 1px solid #e2e8f0;
-    background-color: #ffffff;
-    color: #374151;
-    font-size: 13px;
+.tf-landing-nav-link {
+    font-size: 14px;
     font-weight: 700;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    color: #475569;
+    transition: color 0.15s ease;
     white-space: nowrap;
 }
 
-.tf-pill-nav i {
-    color: #16a34a;
-    font-size: 14px;
-}
-
-.tf-pill-nav:hover {
-    background-color: #f0fdf4;
-    border-color: #bbf7d0;
-    color: #143526;
+.tf-landing-nav-link:hover {
+    color: var(--primary-color, #143526);
 }
 
 .tf-landing-search {
+    position: relative;
     flex: 1;
-    max-width: 340px;
-    min-width: 180px;
-}
-
-.tf-landing-search .search-input {
-    width: 100%;
-    height: 40px;
-    padding: 0 42px 0 16px;
-    border-radius: 20px;
-    border: 1px solid #e2e8f0;
+    max-width: 380px;
+    display: flex;
+    align-items: center;
     background-color: #f8fafc;
-    font-size: 13px;
-    color: #111827;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 0 10px 0 14px;
+    height: 40px;
+    gap: 8px;
 }
 
-.tf-landing-search .search-input:focus {
+.tf-landing-search-input {
+    border: none;
+    background: transparent;
+    width: 100%;
+    min-width: 0;
+    font-size: 13px;
+    color: #1e293b;
     outline: none;
-    background-color: #ffffff;
-    border-color: #143526;
+}
+
+.tf-landing-search-btn {
+    position: static;
+    border: none;
+    background: transparent;
+    color: #64748b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    padding: 4px;
+    font-size: 15px;
+    line-height: 1;
+}
+
+.tf-landing-search-btn:hover {
+    color: #143526;
 }
 
 .tf-landing-actions {
@@ -118,25 +109,61 @@
     flex-shrink: 0;
 }
 
+.tf-header-cart-link {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    color: #1e293b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.tf-header-cart-link:hover {
+    border-color: #143526;
+    color: #143526;
+}
+
+.tf-header-cart-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 10px;
+    background-color: #143526;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .tf-landing-mobile-bar {
     display: none;
 }
 
-/* Customer-styled Buttons */
+/* Crisp Buttons (10px radius, Regular/Bold) */
 .tf-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    height: 44px;
-    padding: 0 20px;
-    border-radius: 12px;
+    height: 42px;
+    padding: 0 18px;
+    border-radius: 10px;
     font-size: 14px;
     font-weight: 700;
     font-family: title-font, body-font, sans-serif;
     transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     cursor: pointer;
-    text-decoration: none;
     white-space: nowrap;
 }
 
@@ -154,26 +181,14 @@
 
 .tf-btn-secondary {
     background-color: #ffffff;
-    color: #143526;
+    color: #1e293b;
     border: 1px solid #e2e8f0;
 }
 
 .tf-btn-secondary:hover {
-    background-color: #f0fdf4;
+    background-color: #f8fafc;
     border-color: #143526;
     color: #143526;
-}
-
-.tf-btn-ghost {
-    background-color: #f8fafc;
-    color: #374151;
-    border: 1px solid #e2e8f0;
-}
-
-.tf-btn-ghost:hover {
-    background-color: #ffffff;
-    border-color: #cbd5e1;
-    color: #111827;
 }
 
 .tf-btn-light {
@@ -184,13 +199,13 @@
 
 .tf-btn-light:hover {
     background-color: #f8fafc;
-    color: #0e271c;
+    color: #143526;
 }
 
 .tf-btn-outline-light {
     background-color: transparent;
     color: #ffffff;
-    border: 1px solid rgba(255, 255, 255, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.35);
 }
 
 .tf-btn-outline-light:hover {
@@ -199,25 +214,25 @@
     color: #ffffff;
 }
 
-/* Main Content */
+/* Main Storefront Vertical Rhythm */
 .tf-landing-main {
     flex: 1;
     padding-top: 28px;
-    padding-bottom: 56px;
+    padding-bottom: 48px;
     display: flex;
     flex-direction: column;
     gap: 28px;
 }
 
-/* Hero Panel (inherits .customer-panel-card styling) */
+/* Hero Storefront Panel (inside .customer-panel-card) */
 .tf-hero-panel {
-    padding: 28px;
+    border: 1px solid #e2e8f0 !important;
 }
 
 .tf-hero-grid {
     display: grid;
-    grid-template-columns: 1.02fr 0.98fr;
-    gap: 28px;
+    grid-template-columns: 1.35fr 0.75fr;
+    gap: 32px;
     align-items: center;
 }
 
@@ -225,16 +240,22 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 16px;
+    gap: 14px;
+}
+
+.tf-hero-kicker {
+    font-size: 13px;
+    font-weight: 700;
+    color: #16a34a;
 }
 
 .tf-hero-title {
     font-family: title-font, sans-serif;
     font-size: 32px;
     font-weight: 700;
-    line-height: 1.24;
-    letter-spacing: -0.02em;
-    color: #111827;
+    line-height: 1.22;
+    letter-spacing: -0.015em;
+    color: #1e293b;
 }
 
 .tf-hero-subtitle {
@@ -242,7 +263,7 @@
     font-weight: 400;
     line-height: 1.6;
     color: #64748b;
-    max-width: 520px;
+    max-width: 580px;
 }
 
 .tf-hero-cta-row {
@@ -250,175 +271,198 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 10px;
-    margin-top: 2px;
+    margin-top: 4px;
 }
 
-.tf-hero-highlights {
-    list-style: none;
-    margin: 4px 0 0;
-    padding: 0;
+/* Quick Order Tracker inline input (mirrors Customer Track Order control) */
+.tf-track-inline-box {
+    margin-top: 8px;
+    width: 100%;
+    max-width: 520px;
     display: flex;
-    flex-direction: column;
+    align-items: center;
     gap: 8px;
 }
 
-.tf-hero-highlights li {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    font-size: 13.5px;
-    font-weight: 400;
-    color: #374151;
-}
-
-.tf-hero-highlights li i {
-    color: #16a34a;
-    font-size: 15px;
-    flex-shrink: 0;
-}
-
-/* Hero Right: Live Catalog Showcase using exact customer product cards */
-.tf-hero-showcase {
-    background-color: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 16px;
-    padding: 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-}
-
-.tf-showcase-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.tf-showcase-title-wrap {
+.tf-track-inline-input-wrap {
+    flex: 1;
+    height: 42px;
     display: flex;
     align-items: center;
     gap: 10px;
+    padding: 0 14px;
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
 }
 
-.tf-showcase-icon {
-    width: 34px;
-    height: 34px;
+.tf-track-inline-input-wrap i {
+    color: #143526;
     font-size: 16px;
 }
 
-.tf-showcase-title {
-    margin: 0;
+.tf-track-inline-input-wrap input {
+    border: none;
+    background: transparent;
+    width: 100%;
+    font-size: 13px;
+    color: #1e293b;
+    outline: none;
+}
+
+.tf-track-btn {
+    height: 42px;
+}
+
+/* Hero Featured Item Spotlight (mirrors .customer-product-card styling) */
+.tf-hero-spotlight {
+    width: 100%;
+}
+
+.tf-spotlight-card {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.tf-spotlight-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.tf-spotlight-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #143526;
+}
+
+.tf-spotlight-cat {
+    font-size: 12px;
+    font-weight: 400;
+    color: #64748b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tf-spotlight-media {
+    width: 100%;
+    height: 185px;
+    background-color: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+}
+
+.tf-spotlight-media img {
+    max-width: 90%;
+    max-height: 160px;
+    object-fit: contain;
+    display: block;
+}
+
+.tf-spotlight-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+    font-size: 2.5rem;
+}
+
+.tf-spotlight-body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.tf-spotlight-name {
     font-family: title-font, sans-serif;
     font-size: 15px;
     font-weight: 700;
     color: #1e293b;
+    line-height: 1.35;
 }
 
-.tf-showcase-sub {
-    margin: 0;
-    font-size: 12.5px;
-    color: #64748b;
+.tf-spotlight-pricing {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
 }
 
-.tf-showcase-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 13px;
-    font-weight: 700;
-    color: #143526;
-    text-decoration: none;
-    white-space: nowrap;
-}
-
-.tf-showcase-link:hover {
-    color: #16a34a;
-}
-
-.tf-showcase-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-}
-
-.tf-showcase-grid .product-card-img-wrap {
-    height: 148px !important;
-    padding: 12px !important;
-}
-
-.tf-showcase-grid .product-card-thumb {
-    max-height: 124px !important;
-}
-
-/* Role Comparison Section */
+/* Customer & Merchant Pathway Cards */
 .tf-cards-grid-2 {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px;
+    gap: 20px;
 }
 
-.tf-role-card {
+.tf-pathway-card {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 22px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    align-items: flex-start;
+    gap: 12px;
 }
 
-.tf-role-card-header {
-    margin-bottom: 0 !important;
+.tf-card-title {
+    font-family: title-font, sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: #1e293b;
 }
 
-.tf-role-card-title {
-    font-size: 18px !important;
+.tf-card-body {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.55;
+    color: #64748b;
 }
 
 .tf-feature-list {
     list-style: none;
-    margin: 0;
+    margin: 2px 0 6px;
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
+    width: 100%;
     flex: 1;
 }
 
 .tf-feature-list li {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 10px;
     font-size: 14px;
     font-weight: 400;
-    line-height: 1.5;
-    color: #374151;
+    color: #1e293b;
 }
 
 .tf-feature-list li i {
     color: #16a34a;
     font-size: 15px;
-    margin-top: 2px;
     flex-shrink: 0;
 }
 
-.tf-role-card-actions {
+.tf-pathway-actions {
     display: flex;
-    align-items: center;
     flex-wrap: wrap;
-    gap: 16px;
-    margin-top: 4px;
-}
-
-.tf-card-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 14px;
-    font-weight: 700;
-    color: #143526;
-    text-decoration: none;
-}
-
-.tf-card-link:hover {
-    color: #16a34a;
+    gap: 10px;
+    margin-top: auto;
 }
 
 /* Bottom CTA Banner */
@@ -437,7 +481,7 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    max-width: 560px;
+    max-width: 580px;
 }
 
 .tf-cta-title {
@@ -448,7 +492,7 @@
 }
 
 .tf-cta-subtitle {
-    font-size: 14.5px;
+    font-size: 14px;
     font-weight: 400;
     color: rgba(255, 255, 255, 0.85);
     line-height: 1.55;
@@ -463,7 +507,7 @@
 /* Footer */
 .tf-landing-footer {
     background-color: #ffffff;
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid #e5e7eb;
     padding: 22px 0;
 }
 
@@ -484,11 +528,6 @@
     color: #64748b;
 }
 
-.tf-footer-links a {
-    color: inherit;
-    text-decoration: none;
-}
-
 .tf-footer-links a:hover {
     color: #143526;
 }
@@ -499,7 +538,7 @@
 }
 
 /* Responsive Breakpoints */
-@media (max-width: 1060px) {
+@media (max-width: 1024px) {
     .tf-landing-nav {
         display: none;
     }
@@ -509,27 +548,48 @@
         gap: 24px;
     }
 
+    .tf-hero-spotlight {
+        max-width: 420px;
+    }
+}
+
+@media (max-width: 820px) {
+    .tf-landing-shell {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .tf-landing-search {
+        display: none;
+    }
+
     .tf-landing-mobile-bar {
         display: flex;
         flex-direction: column;
-        gap: 8px;
-        padding-top: 8px;
-        padding-bottom: 10px;
+        gap: 10px;
+        padding-bottom: 12px;
         border-top: 1px solid #f1f5f9;
+        padding-top: 10px;
     }
 
     .tf-landing-mobile-search {
-        display: none;
+        position: relative;
+        display: flex;
+        align-items: center;
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 0 10px 0 14px;
+        height: 40px;
+        width: 100%;
+        gap: 8px;
     }
 
     .tf-landing-mobile-nav {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 16px;
-        overflow-x: auto;
-        white-space: nowrap;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
+        gap: 8px 14px;
     }
 
     .tf-landing-mobile-nav::-webkit-scrollbar {
@@ -538,13 +598,9 @@
 
     .tf-landing-mobile-nav .tf-landing-nav-link {
         font-size: 13px;
-        font-weight: 700;
         color: #143526;
-        text-decoration: none;
     }
-}
 
-@media (max-width: 900px) {
     .tf-cards-grid-2 {
         grid-template-columns: 1fr;
     }
@@ -552,101 +608,92 @@
     .tf-cta-banner {
         flex-direction: column;
         align-items: flex-start;
+        padding: 24px 20px;
     }
 }
 
-@media (max-width: 720px) {
-    .tf-landing-shell {
-        padding-left: 16px;
-        padding-right: 16px;
-    }
-
-    .tf-landing-header-inner {
-        height: 62px;
-        gap: 10px;
-    }
-
-    .tf-landing-header-inner .tradeflow-brand-logo-img {
-        height: 24px !important;
-    }
-
-    .tf-landing-search {
-        display: none;
-    }
-
-    .tf-landing-mobile-search {
-        display: flex;
-        width: 100%;
-    }
-
-    .tf-landing-mobile-search .search-input {
-        width: 100%;
-        height: 38px;
-        padding: 0 40px 0 14px;
-        border-radius: 20px;
-        border: 1px solid #e2e8f0;
-        background-color: #f8fafc;
-        font-size: 13px;
-    }
-
-    .tf-landing-actions .tf-btn {
-        height: 36px;
-        padding: 0 12px;
-        font-size: 13px;
-    }
-
-    .tf-landing-main {
-        padding-top: 18px;
-        padding-bottom: 40px;
-        gap: 20px;
-    }
-
-    .tf-hero-panel {
-        padding: 20px 16px !important;
-    }
-
-    .tf-hero-title {
-        font-size: 25px;
-    }
-
-    .tf-showcase-grid {
-        grid-template-columns: 1fr 1fr;
-        gap: 12px;
-    }
-
-    .tf-cta-banner {
-        padding: 24px 18px;
-    }
-}
-
-@media (max-width: 480px) {
+@media (max-width: 540px) {
     .tf-landing-shell {
         padding-left: 14px;
         padding-right: 14px;
     }
 
+    .tf-landing-header-inner {
+        height: 60px;
+        gap: 8px;
+    }
+
+    .tf-landing-header-inner .tradeflow-brand-logo-img {
+        height: 22px !important;
+    }
+
+    .tf-landing-actions {
+        gap: 6px;
+    }
+
+    .tf-landing-actions .tf-btn {
+        height: 34px;
+        padding: 0 10px;
+        font-size: 12px;
+    }
+
+    .tf-header-cart-link {
+        display: none;
+    }
+
+    .tf-landing-main {
+        padding-top: 16px;
+        padding-bottom: 36px;
+        gap: 18px;
+    }
+
+    .tf-landing .customer-panel-card {
+        padding: 18px 16px;
+    }
+
+    .tf-landing .customer-categories-grid,
+    .tf-landing .customer-products-grid {
+        grid-template-columns: 1fr !important;
+        gap: 16px !important;
+    }
+
+    .tf-landing .customer-products-grid .customer-product-card {
+        padding: 0 !important;
+    }
+
+    .tf-hero-title {
+        font-size: 24px;
+    }
+
     .tf-hero-cta-row,
+    .tf-track-inline-box,
+    .tf-pathway-actions,
     .tf-cta-actions {
         width: 100%;
     }
 
-    .tf-hero-cta-row .tf-btn,
-    .tf-cta-actions .tf-btn {
-        flex: 1 1 140px;
+    .tf-track-inline-box {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .tf-track-inline-input-wrap {
+        flex: none;
+        height: 42px;
+        min-height: 42px;
         width: 100%;
     }
 
-    .tf-showcase-grid {
-        grid-template-columns: 1fr;
+    .tf-hero-cta-row .tf-btn,
+    .tf-pathway-actions .tf-btn,
+    .tf-cta-actions .tf-btn {
+        flex: 1 1 140px;
+        width: 100%;
     }
 
     .tf-landing-footer-inner {
         flex-direction: column;
         align-items: flex-start;
         gap: 12px;
-    }
-
-    .tf-footer-links {
-        gap: 14px;
     }
 }
