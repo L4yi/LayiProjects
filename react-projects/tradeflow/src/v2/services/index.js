@@ -1,4 +1,4 @@
-import v2Client, { unwrapV2, V2_API_BASE_URL, getV2Token, getActiveStoreId } from "../api/v2Client.js";
+import v2Client, { unwrapV2, V2_API_BASE_URL, getV2Token, getActiveStoreId, hasV2Session } from "../api/v2Client.js";
 
 /* ======================== PHASE 1: AUTH & BOOTSTRAP ======================== */
 export const authApi = {
@@ -20,6 +20,16 @@ export const catalogApi = {
   listProducts: (params = {}) => unwrapV2(v2Client.get("/v1/merchant/products", { params })),
   getProduct: (id) => unwrapV2(v2Client.get(`/v1/merchant/products/${id}`)),
   createProduct: (payload) => unwrapV2(v2Client.post("/v1/merchant/products", payload)),
+  importCsv: (payload) => {
+    if (typeof FormData !== "undefined" && payload instanceof FormData) {
+      return unwrapV2(
+        v2Client.post("/v1/merchant/products/import-csv", payload, {
+          headers: { "Content-Type": "multipart/form-data" },
+        })
+      );
+    }
+    return unwrapV2(v2Client.post("/v1/merchant/products/import-csv", payload));
+  },
   updateProduct: (id, payload) => unwrapV2(v2Client.patch(`/v1/merchant/products/${id}`, payload)),
   deleteProduct: (id) => unwrapV2(v2Client.delete(`/v1/merchant/products/${id}`)),
 
@@ -86,8 +96,10 @@ export const financeApi = {
 export const channelApi = {
   listPaymentLinks: () => unwrapV2(v2Client.get("/v1/merchant/payment-links")),
   createPaymentLink: (payload) => unwrapV2(v2Client.post("/v1/merchant/payment-links", payload)),
+  updatePaymentLink: (id, payload) => unwrapV2(v2Client.patch(`/v1/merchant/payment-links/${id}`, payload)),
 
   listInvoices: (params = {}) => unwrapV2(v2Client.get("/v1/merchant/invoices", { params })),
+  getInvoice: (id) => unwrapV2(v2Client.get(`/v1/merchant/invoices/${id}`)),
   createInvoice: (payload) => unwrapV2(v2Client.post("/v1/merchant/invoices", payload)),
   sendInvoice: (id) => unwrapV2(v2Client.post(`/v1/merchant/invoices/${id}/send`)),
 };
@@ -95,6 +107,8 @@ export const channelApi = {
 export const marketingApi = {
   listDiscounts: () => unwrapV2(v2Client.get("/v1/merchant/discounts")),
   createDiscount: (payload) => unwrapV2(v2Client.post("/v1/merchant/discounts", payload)),
+  updateDiscount: (id, payload) => unwrapV2(v2Client.patch(`/v1/merchant/discounts/${id}`, payload)),
+  deleteDiscount: (id) => unwrapV2(v2Client.delete(`/v1/merchant/discounts/${id}`)),
 
   listCampaigns: () => unwrapV2(v2Client.get("/v1/merchant/campaigns")),
   estimateAudience: (payload) =>
@@ -110,8 +124,9 @@ export const crmApi = {
     const res = await v2Client.get("/v1/merchant/customers/export", { responseType: "blob" });
     return res.data;
   },
-  listReviews: () => unwrapV2(v2Client.get("/v1/merchant/reviews")),
-  moderateReview: (id, status) => unwrapV2(v2Client.patch(`/v1/merchant/reviews/${id}`, { status })),
+  listReviews: (params = {}) => unwrapV2(v2Client.get("/v1/merchant/reviews", { params })),
+  moderateReview: (id, moderation_status) =>
+    unwrapV2(v2Client.patch(`/v1/merchant/reviews/${id}`, { moderation_status })),
 };
 
 export const settingsApi = {
@@ -121,9 +136,12 @@ export const settingsApi = {
 
   listTeam: () => unwrapV2(v2Client.get("/v1/merchant/team")),
   inviteMember: (payload) => unwrapV2(v2Client.post("/v1/merchant/team/invite", payload)),
+  updateTeamMember: (userId, payload) =>
+    unwrapV2(v2Client.patch(`/v1/merchant/team/${userId}`, payload)),
 
   listDomains: () => unwrapV2(v2Client.get("/v1/merchant/domains")),
-  addDomain: (domain) => unwrapV2(v2Client.post("/v1/merchant/domains", { domain })),
+  addDomain: (domain, is_primary = false) =>
+    unwrapV2(v2Client.post("/v1/merchant/domains", { domain, is_primary })),
   verifyDomain: (id) => unwrapV2(v2Client.post(`/v1/merchant/domains/${id}/verify`)),
   deleteDomain: (id) => unwrapV2(v2Client.delete(`/v1/merchant/domains/${id}`)),
 };
@@ -190,6 +208,22 @@ export const publicApi = {
         params: slug ? { slug } : undefined,
       })
     ),
+  getDownloadUrl: (token, sig) =>
+    `${V2_API_BASE_URL}/v1/storefront/downloads?token=${encodeURIComponent(token || "")}&sig=${encodeURIComponent(sig || "")}`,
+  listProductReviews: (slug, productId) =>
+    unwrapV2(
+      v2Client.get(`/v1/storefront/products/${productId}/reviews`, {
+        skipAuth: true,
+        params: slug ? { slug } : undefined,
+      })
+    ),
+  submitProductReview: (slug, productId, payload) =>
+    unwrapV2(
+      v2Client.post(`/v1/storefront/products/${productId}/reviews`, payload, {
+        skipAuth: true,
+        params: slug ? { slug } : undefined,
+      })
+    ),
   recordEvent: (slug, event) =>
     v2Client
       .post("/v1/events", event, {
@@ -221,4 +255,4 @@ export function triggerCsvDownload(blob, filename) {
   URL.revokeObjectURL(url);
 }
 
-export { V2_API_BASE_URL, getV2Token, getActiveStoreId };
+export { V2_API_BASE_URL, getV2Token, getActiveStoreId, hasV2Session };

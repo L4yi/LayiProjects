@@ -3998,6 +3998,41 @@ html, body {
     font-weight: 700;
     color: #143526;
     letter-spacing: 0.5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+@media (max-width: 1360px) {
+    .customer-top-header {
+        padding: 0 18px;
+        gap: 12px;
+    }
+
+    .header-left-title {
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .header-pill-btn {
+        padding: 6px 10px;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    .cust-search-wrap-container {
+        flex: 0 1 195px !important;
+        min-width: 140px !important;
+    }
+
+    .customer-top-header .header-search.cust-search-bar {
+        width: 195px !important;
+        min-width: 140px !important;
+    }
+
+    .header-right-tools {
+        gap: 10px;
+        flex-shrink: 0;
+    }
 }
 
 .header-nav-pills {

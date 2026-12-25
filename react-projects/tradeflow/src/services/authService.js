@@ -15,7 +15,78 @@ export const authService = {
             return { success: false, message: "Password is required." };
         }
 
-        let adminErrorMessage = "";
+        // Step 0: Verify credentials against TradeFlow v2 multi-tenant auth first
+        let v2ForbiddenMessage = "";
+        try {
+            const [{ default: v2Client, setV2Session, unwrapV2 }, { saveBusinessStoreMeta, toStoreSlug }] =
+                await Promise.all([
+                    import("../v2/api/v2Client.js"),
+                    import("../utils/businessSetup.js"),
+                ]);
+
+            const v2Res = await unwrapV2(
+                v2Client.post(
+                    "/v1/auth/login",
+                    { email: cleanEmail, password },
+                    { skipAuth: true, timeout: 8000 }
+                )
+            );
+            const v2Data = v2Res?.data || {};
+            if (v2Data?.token && v2Data?.user) {
+                const stores = Array.isArray(v2Data.stores) ? v2Data.stores : [];
+                const activeStore = v2Data.store || stores[0] || null;
+                setV2Session({
+                    token: v2Data.token,
+                    storeId: activeStore?.id,
+                    user: v2Data.user,
+                });
+
+                const storeMeta = activeStore
+                    ? saveBusinessStoreMeta({
+                          storeId: activeStore.id || "",
+                          storeName: activeStore.name || "TradeFlow Store",
+                          storeSlug: activeStore.slug || toStoreSlug(activeStore.name || "my-store"),
+                      })
+                    : null;
+
+                const rawV2Role = String(v2Data.user.role || "ADMIN").toUpperCase();
+                const v2RoleId = rawV2Role.includes("SUPER") ? "3" : rawV2Role === "STAFF" ? "1" : "2";
+                const fullName = v2Data.user.full_name || v2Data.user.name || cleanEmail;
+                const nameParts = fullName.split(/\s+/);
+
+                const v2SessionUser = setSessionUser({
+                    id: v2Data.user.id || cleanEmail,
+                    staffId: v2Data.user.id || cleanEmail,
+                    name: fullName,
+                    firstName: nameParts[0] || "",
+                    lastName: nameParts.slice(1).join(" "),
+                    email: v2Data.user.email || cleanEmail,
+                    emailAddress: v2Data.user.email || cleanEmail,
+                    phone: v2Data.user.phone || "",
+                    role: rawV2Role.includes("SUPER") ? "SUPER ADMIN" : rawV2Role,
+                    roleId: v2RoleId,
+                    storeId: activeStore?.id || storeMeta?.storeId || "",
+                    storeName: activeStore?.name || storeMeta?.storeName || "",
+                    storeSlug: activeStore?.slug || storeMeta?.storeSlug || "",
+                    isV2: true,
+                });
+
+                return {
+                    success: true,
+                    portal: "admin",
+                    redirectTo: "/dashboard",
+                    message: v2Res?.message || "LOGIN SUCCESSFUL",
+                    user: v2SessionUser,
+                };
+            }
+        } catch (v2Err) {
+            // Non-v2 account or v2 unreachable — continue cleanly to v1 admin/customer databases
+            if (v2Err?.message && Number(v2Err?.status) === 403) {
+                v2ForbiddenMessage = v2Err.message;
+            }
+        }
+
+        let adminErrorMessage = v2ForbiddenMessage;
 
         // Step 1: Verify credentials against the Admin/Staff database first
         try {

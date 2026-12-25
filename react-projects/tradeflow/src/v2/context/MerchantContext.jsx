@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
-import { bootstrapApi } from "../services/index.js";
-import {
+import v2Client, {
+  unwrapV2,
   getV2Token,
   getActiveStoreId,
   setV2Session,
@@ -44,7 +44,8 @@ export function MerchantProvider({ children }) {
     setLoading(true);
     setError(null);
     try {
-      const res = await bootstrapApi.getBootstrap(overrideStoreId || getActiveStoreId());
+      const targetStoreId = overrideStoreId || getActiveStoreId();
+      const res = await unwrapV2(v2Client.get("/v1/merchant/bootstrap", { storeId: targetStoreId }));
       const data = res.data;
       if (data?.active_store?.id) {
         setActiveStoreId(data.active_store.id);
@@ -70,8 +71,20 @@ export function MerchantProvider({ children }) {
       setBootstrap(null);
       setLoading(false);
     };
+    const onSessionSync = () => {
+      if (getV2Token()) {
+        loadBootstrap();
+      } else {
+        setBootstrap(null);
+        setLoading(false);
+      }
+    };
     window.addEventListener("tf_v2_unauthorized", onUnauth);
-    return () => window.removeEventListener("tf_v2_unauthorized", onUnauth);
+    window.addEventListener("tradeflow_session_update", onSessionSync);
+    return () => {
+      window.removeEventListener("tf_v2_unauthorized", onUnauth);
+      window.removeEventListener("tradeflow_session_update", onSessionSync);
+    };
   }, [loadBootstrap]);
 
   const completeAuth = useCallback(

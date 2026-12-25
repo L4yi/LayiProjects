@@ -10,6 +10,9 @@ import {
     formatDiscountBadge,
     normalizePromoCode,
 } from "../utils/discounts";
+import { hasV2Session } from "../v2/api/v2Client";
+import { marketingApi } from "../v2/services/index";
+import { mapV2DiscountToUi, mapUiDiscountToV2 } from "../utils/v2Adapters";
 
 const EMPTY_FORM = {
     id: "",
@@ -29,7 +32,7 @@ function generateRandomCode() {
 }
 
 export default function Discounts() {
-    const [discounts, setDiscounts] = useState(() => getDiscountCodes());
+    const [discounts, setDiscounts] = useState(() => (hasV2Session() ? [] : getDiscountCodes()));
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState("");
     const [editorOpen, setEditorOpen] = useState(false);
@@ -40,6 +43,19 @@ export default function Discounts() {
     const [statusModal, setStatusModal] = useState({ open: false, title: "", message: "" });
 
     useEffect(() => {
+        if (hasV2Session()) {
+            marketingApi
+                .listDiscounts()
+                .then((res) => {
+                    if (Array.isArray(res?.data)) {
+                        setDiscounts(res.data.map(mapV2DiscountToUi));
+                    }
+                })
+                .catch(() => {
+                    setDiscounts(getDiscountCodes());
+                });
+            return undefined;
+        }
         const handleSync = () => setDiscounts(getDiscountCodes());
         window.addEventListener(DISCOUNTS_UPDATE_EVENT, handleSync);
         window.addEventListener("storage", handleSync);
@@ -92,9 +108,38 @@ export default function Discounts() {
         setEditorOpen(true);
     };
 
-    const handleSaveSubmit = (e) => {
+    const handleSaveSubmit = async (e) => {
         e.preventDefault();
         setFormError("");
+
+        if (hasV2Session()) {
+            try {
+                const normalized = normalizePromoCode(formState.code);
+                if (!normalized) {
+                    setFormError("Promo code is required (letters/numbers only).");
+                    return;
+                }
+                const payload = mapUiDiscountToV2({ ...formState, code: normalized });
+                const res = formState.id
+                    ? await marketingApi.updateDiscount(formState.id, payload)
+                    : await marketingApi.createDiscount(payload);
+                const listRes = await marketingApi.listDiscounts();
+                if (Array.isArray(listRes?.data)) {
+                    setDiscounts(listRes.data.map(mapV2DiscountToUi));
+                }
+                const savedItem = res?.data ? mapV2DiscountToUi(res.data) : { code: normalized, ...formState };
+                setEditorOpen(false);
+                setStatusModal({
+                    open: true,
+                    title: formState.id ? "Promo Code Updated" : "Promo Code Created",
+                    message: `${savedItem.code} (${formatDiscountBadge(savedItem)}) synced with your store.`,
+                });
+                return;
+            } catch (err) {
+                setFormError(err?.message || "Unable to save promo code.");
+                return;
+            }
+        }
 
         const result = saveDiscountCode({
             ...formState,
@@ -127,21 +172,46 @@ export default function Discounts() {
         setTimeout(() => setCopiedId(""), 2000);
     };
 
-    const handleToggleActive = (promo) => {
+    const handleToggleActive = async (promo) => {
+        if (hasV2Session()) {
+            try {
+                await marketingApi.updateDiscount(promo.id, { is_active: !(promo.isActive !== false) });
+                const listRes = await marketingApi.listDiscounts();
+                if (Array.isArray(listRes?.data)) {
+                    setDiscounts(listRes.data.map(mapV2DiscountToUi));
+                }
+            } catch {
+                // Keep UI steady if update fails
+            }
+            return;
+        }
         const next = toggleDiscountStatus(promo.id);
         setDiscounts(next);
     };
 
-    const confirmDelete = () => {
+    const confirmDelete = async () => {
         if (!deleteTarget) return;
+        if (hasV2Session()) {
+            try {
+                await marketingApi.deleteDiscount(deleteTarget.id);
+                const listRes = await marketingApi.listDiscounts();
+                if (Array.isArray(listRes?.data)) {
+                    setDiscounts(listRes.data.map(mapV2DiscountToUi));
+                }
+            } catch {
+                // Keep dialog cleanup consistent
+            }
+            setDeleteTarget(null);
+            return;
+        }
         const next = deleteDiscountCode(deleteTarget.id);
         setDiscounts(next);
         setDeleteTarget(null);
     };
 
     return (
-        <section className="main-section">
-            <div className="dashboard-container">
+        <>
+            <div className="dashboard-body">
                 <PageHeader
                     badgeIcon="bi bi-ticket-perforated"
                     badgeTitle="Discounts"
@@ -198,27 +268,36 @@ export default function Discounts() {
                 />
 
                 {/* KPI Overview */}
-                <div className="discounts-metrics-grid">
+                <div className="metric-cards-grid">
                     <MetricCard
                         title="Total Promo Codes"
-                        value={String(discounts.length)}
-                        icon="bi bi-ticket-perforated-fill"
-                        badgeText="Configured"
-                        badgeColor="neutral"
+                        timeSubtitle="Store Promotions"
+                        statNumber={String(discounts.length)}
+                        statTag="Codes"
+                        trend="Configured"
+                        trendUp={true}
+                        compareText="Promo Engine"
+                        compareVal="Ready"
                     />
                     <MetricCard
                         title="Active Vouchers"
-                        value={String(activeCount)}
-                        icon="bi bi-check-circle-fill"
-                        badgeText="Live at Checkout"
-                        badgeColor="green"
+                        timeSubtitle="Currently Redeemable"
+                        statNumber={String(activeCount)}
+                        statTag="Active"
+                        trend="Live"
+                        trendUp={true}
+                        compareText="Checkout Status"
+                        compareVal="Enabled"
                     />
                     <MetricCard
                         title="Total Redemptions"
-                        value={String(totalRedemptions)}
-                        icon="bi bi-bag-check-fill"
-                        badgeText="Uses Recorded"
-                        badgeColor="neutral"
+                        timeSubtitle="Applied Checkouts"
+                        statNumber={String(totalRedemptions)}
+                        statTag="Uses"
+                        trend="Tracked"
+                        trendUp={true}
+                        compareText="Store Usage"
+                        compareVal="Live"
                     />
                 </div>
 
@@ -487,10 +566,11 @@ export default function Discounts() {
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    className="btn-delete"
+                                                    className="btn-edit btn-table-action-delete"
                                                     onClick={() => setDeleteTarget(promo)}
+                                                    title="Delete Promo Code"
                                                 >
-                                                    Delete
+                                                    <i className="bi bi-trash"></i>
                                                 </button>
                                             </div>
                                         </td>
@@ -525,6 +605,6 @@ export default function Discounts() {
                 confirmVariant="danger"
                 onConfirm={confirmDelete}
             />
-        </section>
+        </>
     );
 }

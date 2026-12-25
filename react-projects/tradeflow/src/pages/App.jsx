@@ -4,8 +4,6 @@ import React, { lazy as reactLazy, Suspense } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { LoadingSpinner } from "../components/common";
 
-import DashboardLayout from "../components/DashboardLayout";
-import CustomerLayout from "../components/CustomerLayout";
 import RoleRouteGuard from "../components/auth/RoleRouteGuard";
 import { 
   canAccessStaffs, 
@@ -48,6 +46,10 @@ const lazy = (factory) =>
       throw error;
     }
   });
+
+// Layout Shells (code-split by portal)
+const DashboardLayout = lazy(() => import("../components/DashboardLayout"));
+const CustomerLayout = lazy(() => import("../components/CustomerLayout"));
 
 // Code-split routes with React.lazy
 const Home = lazy(() => import("./Home"));
@@ -161,7 +163,7 @@ export const router = createBrowserRouter([
     errorElement: <ServerError500 />
   },
   {
-    element: <CustomerLayout />,
+    element: S(CustomerLayout),
     errorElement: <ServerError500 />,
     children: [
       {
@@ -257,7 +259,7 @@ export const router = createBrowserRouter([
         permissionCheck={(u) => !isCustomer(u)}
         fallbackTo="/customer/dashboard"
       >
-        <DashboardLayout />
+        {S(DashboardLayout)}
       </RoleRouteGuard>
     ),
     errorElement: <ServerError500 />,

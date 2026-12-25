@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { NavLink, Link } from "react-router-dom";
 import { BrandLogo } from "./common";
-import { getSessionUser } from "../utils/session";
-import authService from "../services/authService";
+import { getSessionUser, clearSessionUser } from "../utils/session";
 import { markStorefrontPreviewed, getStoredStorefrontPath } from "../utils/storefrontPreview";
 import { 
     canAccessStaffs, 
@@ -139,7 +138,8 @@ export default function Sidebar({ isOpen, onToggle, onClose }) {
                         className="logout-icon-btn" 
                         title="Sign Out" 
                         onClick={() => {
-                            authService.logout();
+                            clearSessionUser();
+                            localStorage.removeItem("user");
                             onClose?.();
                         }}
                     >

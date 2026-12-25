@@ -9,6 +9,10 @@ import productService from "../services/productService";
 import orderService from "../services/orderService";
 import customerService from "../services/customerService";
 import transactionService from "../services/transactionService";
+import { hasV2Session } from "../v2/api/v2Client";
+import { catalogApi, orderApi, crmApi, financeApi, settingsApi } from "../v2/services/index";
+import { mapV2ProductToUi } from "../utils/v2Adapters";
+import { koboToNaira } from "../v2/utils/money";
 
 export default function Dashboard() {
     const [isLoading, setIsLoading] = useState(true);
@@ -28,6 +32,59 @@ export default function Dashboard() {
         const loadDashboardData = async () => {
             setIsLoading(true);
             try {
+                if (hasV2Session()) {
+                    const [teamRes, catRes, prodRes, ordRes, custRes, txnRes] = await Promise.allSettled([
+                        settingsApi.listTeam(),
+                        catalogApi.listCategories(),
+                        catalogApi.listProducts({ limit: 50 }),
+                        orderApi.listOrders({ limit: 50 }),
+                        crmApi.listCustomers({ limit: 50 }),
+                        financeApi.listTransactions({ limit: 5 }),
+                    ]);
+
+                    const v2Team = teamRes.status === "fulfilled" && Array.isArray(teamRes.value?.data) ? teamRes.value.data : [];
+                    const v2Cats = catRes.status === "fulfilled" && Array.isArray(catRes.value?.data) ? catRes.value.data : [];
+                    const v2Prods = prodRes.status === "fulfilled" && Array.isArray(prodRes.value?.data) ? prodRes.value.data : [];
+                    const v2Orders = ordRes.status === "fulfilled" && Array.isArray(ordRes.value?.data) ? ordRes.value.data : [];
+                    const v2Custs = custRes.status === "fulfilled" && Array.isArray(custRes.value?.data) ? custRes.value.data : [];
+                    const v2Txns = txnRes.status === "fulfilled" && Array.isArray(txnRes.value?.data) ? txnRes.value.data : [];
+
+                    setDashboardData({
+                        staffCount: v2Team.length,
+                        categoryCount: v2Cats.length,
+                        productCount: v2Prods.length,
+                        orderCount: v2Orders.length,
+                        customerCount: v2Custs.length,
+                        topProducts: v2Prods.map((p, idx) => {
+                            const uiProd = mapV2ProductToUi(p, idx);
+                            return {
+                                id: uiProd.id,
+                                name: uiProd.name,
+                                code: uiProd.code,
+                                price: uiProd.price,
+                                img: uiProd.image || null,
+                            };
+                        }),
+                        recentTransactions: v2Txns.slice(0, 5).map((t) => {
+                            const st = String(t.status || "settled");
+                            const stLower = st.toLowerCase();
+                            return {
+                                id: t.id,
+                                code: t.reference || t.id,
+                                date: t.created_at ? String(t.created_at).slice(0, 10) : "Recent",
+                                status: st,
+                                statusDot: stLower.includes("refund") || stLower.includes("fail") || stLower.includes("cancel")
+                                    ? "red"
+                                    : stLower.includes("pend") || stLower.includes("hold")
+                                        ? "yellow"
+                                        : "green",
+                                amount: koboToNaira(t.amount_minor ?? 0),
+                            };
+                        }),
+                    });
+                    return;
+                }
+
                 const [staffRes, catRes, prodRes, ordRes, custRes, txnRes] = await Promise.allSettled([
                     staffService.fetchAllStaff(),
                     categoryService.fetchAllCategories(),

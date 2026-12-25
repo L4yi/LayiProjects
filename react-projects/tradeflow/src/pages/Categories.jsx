@@ -6,6 +6,9 @@ import categoryService, { inferCategoryIcon } from "../services/categoryService"
 import setupService from "../services/setupService";
 import { getSessionUser } from "../utils/session";
 import { canManageCatalog } from "../utils/permissions";
+import { hasV2Session } from "../v2/api/v2Client";
+import { catalogApi } from "../v2/services/index";
+import { mapV2CategoryToUi, mapUiCategoryToV2 } from "../utils/v2Adapters";
 
 export default function Categories() {
     const [searchParams, setSearchParams] = useSearchParams();
@@ -35,6 +38,12 @@ export default function Categories() {
         setIsLoading(true);
         setHasNetworkError(false);
         try {
+            if (hasV2Session()) {
+                const res = await catalogApi.listCategories();
+                const items = Array.isArray(res?.data) ? res.data : [];
+                setCategoriesList(items.map(mapV2CategoryToUi));
+                return;
+            }
             const result = await categoryService.fetchAllCategories();
             if (result?.success && Array.isArray(result?.data)) {
                 const mapped = result.data.map((cat, idx) => ({
@@ -127,7 +136,19 @@ export default function Categories() {
         };
 
         let result;
-        if (isUpdate) {
+        if (hasV2Session()) {
+            if (isUpdate) {
+                setIsSaving(false);
+                setDrawerError("Editing existing v2 category metadata is not yet supported by the API.");
+                return;
+            }
+            try {
+                const res = await catalogApi.createCategory(mapUiCategoryToV2(payload));
+                result = { success: true, message: res?.message, data: res?.data };
+            } catch (err) {
+                result = { success: false, message: err?.message || "Could not create v2 category." };
+            }
+        } else if (isUpdate) {
             result = await categoryService.updateCategory(payload);
         } else {
             result = await categoryService.createCategory(payload);
@@ -161,6 +182,16 @@ export default function Categories() {
         const name = catToDelete.name || "this category";
 
         setShowDeleteConfirm(false);
+        if (hasV2Session()) {
+            setModalData({
+                type: "info",
+                title: "CATEGORY DELETE UNAVAILABLE",
+                message: "Category removal is not enabled on this API version yet."
+            });
+            setShowSuccessModal(true);
+            setCatToDelete(null);
+            return;
+        }
         const result = await categoryService.deleteCategory(catId);
         if (result?.success) {
             setModalData({

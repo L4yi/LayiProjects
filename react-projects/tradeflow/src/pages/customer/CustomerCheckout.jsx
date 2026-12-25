@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { getCartItems, getCartSubtotal, clearCart } from "../../utils/cart";
 import { getSessionUser } from "../../utils/session";
 import { getDefaultPaymentMethod, OFFICIAL_BANK_DETAILS } from "../../utils/payment";
 import orderService from "../../services/orderService";
 import setupService from "../../services/setupService";
 import customerService from "../../services/customerService";
+import { publicApi } from "../../v2/services/index";
+import { koboToNaira } from "../../v2/utils/money";
 import {
     normalizePromoCode,
     validateAndCalculateDiscount,
@@ -65,10 +67,14 @@ const PAYMENT_METHODS = [
 
 export default function CustomerCheckout() {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
     const sessionUser = getSessionUser();
 
     const [cartItems, setCartItems] = useState([]);
     const [subtotal, setSubtotal] = useState(0);
+    const [deliveryOptions, setDeliveryOptions] = useState(DELIVERY_OPTIONS);
+    const [v2StoreSlug, setV2StoreSlug] = useState("");
+    const [checkoutError, setCheckoutError] = useState("");
 
     // Form fields
     const [formData, setFormData] = useState({
@@ -104,7 +110,43 @@ export default function CustomerCheckout() {
         const items = getCartItems();
         setCartItems(items);
         setSubtotal(getCartSubtotal());
-    }, []);
+
+        const candidateSlug =
+            searchParams.get("store") ||
+            items.find((i) => i.storeSlug)?.storeSlug ||
+            (typeof window !== "undefined" ? window.sessionStorage?.getItem("tradeflow_active_storefront_slug") : "") ||
+            "";
+
+        if (candidateSlug) {
+            Promise.allSettled([
+                publicApi.resolveStorefront(candidateSlug),
+                publicApi.listStorefrontShippingZones(candidateSlug),
+            ]).then(([resolveRes, zonesRes]) => {
+                if (resolveRes.status === "fulfilled" && resolveRes.value?.data) {
+                    setV2StoreSlug(candidateSlug);
+                    const rawZones =
+                        zonesRes.status === "fulfilled" && Array.isArray(zonesRes.value?.data)
+                            ? zonesRes.value.data
+                            : [];
+                    if (rawZones.length > 0) {
+                        const mapped = rawZones.map((z, idx) => ({
+                            id: z.id,
+                            title: z.name || "Standard Shipping",
+                            description: z.pickup_instructions || `${z.region_code || "Nigeria"} delivery zone`,
+                            price: koboToNaira(z.rate_minor ?? 0),
+                            badge: z.is_pickup ? "Pickup" : idx === 0 ? "Recommended" : "",
+                            icon: z.is_pickup ? "bi-building-check" : "bi-truck",
+                            isV2: true,
+                        }));
+                        setDeliveryOptions(mapped);
+                        setSelectedDelivery(mapped[0]);
+                    }
+                }
+            }).catch(() => {
+                // Fall back to default delivery options on v1
+            });
+        }
+    }, [searchParams]);
 
     const handleInputChange = (field, value) => {
         setFormData(prev => ({ ...prev, [field]: value }));
@@ -147,11 +189,95 @@ export default function CustomerCheckout() {
         if (cartItems.length === 0) return;
 
         setIsSubmitting(true);
+        setCheckoutError("");
 
         const fallbackOrderId = `ORD${Date.now()}`;
         const activeDiscount = appliedPromo ? Math.min(subtotal, appliedPromo.discountAmount || 0) : 0;
-        const totalAmount = Math.max(0, subtotal - activeDiscount) + selectedDelivery.price;
+        let finalShippingFee = selectedDelivery.price;
+        let totalAmount = Math.max(0, subtotal - activeDiscount) + finalShippingFee;
         const totalCount = cartItems.reduce((acc, i) => acc + (i.quantity || 1), 0);
+
+        if (v2StoreSlug) {
+            try {
+                const v2CheckoutPayload = {
+                    customer: {
+                        name: formData.fullName.trim(),
+                        email: formData.email.trim(),
+                        phone: formData.phone.trim(),
+                    },
+                    items: cartItems.map((item) => ({
+                        variant_id: item.variantId || item.id,
+                        quantity: item.quantity || 1,
+                    })),
+                    ...(selectedDelivery?.isV2 ? { shipping_zone_id: selectedDelivery.id } : {}),
+                    shipping_address: {
+                        street: formData.address.trim(),
+                        city: formData.city.trim(),
+                        state: formData.state.trim(),
+                    },
+                    payment_channel:
+                        selectedPayment === "bank_transfer"
+                            ? "bank_transfer"
+                            : selectedPayment === "card"
+                            ? "paystack"
+                            : "pod",
+                    ...(appliedPromo?.code ? { discount_code: appliedPromo.code } : {}),
+                };
+
+                const v2Res = await publicApi.checkoutStorefront(v2StoreSlug, v2CheckoutPayload);
+                const d = v2Res?.data || {};
+                const v2OrderId = d.order_number || d.order_id || d.id || fallbackOrderId;
+                const v2Discount = d.discount_minor !== undefined ? koboToNaira(d.discount_minor) : activeDiscount;
+                if (d.shipping_minor !== undefined) finalShippingFee = koboToNaira(d.shipping_minor);
+                if (d.total_minor !== undefined) totalAmount = koboToNaira(d.total_minor);
+
+                const v2CompletedOrder = {
+                    orderId: v2OrderId,
+                    backendOrderId: d.order_id || d.id || v2OrderId,
+                    date: new Date().toLocaleDateString("en-NG", {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                    }),
+                    items: cartItems,
+                    itemCount: totalCount,
+                    subtotal,
+                    discountAmount: v2Discount,
+                    promoCode: appliedPromo?.code || "",
+                    shippingFee: finalShippingFee,
+                    totalAmount,
+                    deliveryOption: selectedDelivery,
+                    paymentMethod: PAYMENT_METHODS.find((p) => p.id === selectedPayment) || PAYMENT_METHODS[0],
+                    shippingDetails: { ...formData },
+                    paymentUrl: d.authorization_url || "",
+                    status: "Processing",
+                    storeSlug: v2StoreSlug,
+                    isV2: true,
+                };
+
+                try {
+                    const existingOrders = JSON.parse(localStorage.getItem("tradeflow_orders") || "[]");
+                    localStorage.setItem("tradeflow_orders", JSON.stringify([v2CompletedOrder, ...existingOrders]));
+                } catch {
+                    // Ignore storage quota errors
+                }
+
+                if (appliedPromo?.code) {
+                    incrementPromoUsage(appliedPromo.code);
+                }
+                clearCart();
+                setIsSubmitting(false);
+                setOrderConfirmed(v2CompletedOrder);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+                return;
+            } catch (err) {
+                setCheckoutError(err?.message || "Unable to complete checkout for this store. Please check your details.");
+                setIsSubmitting(false);
+                return;
+            }
+        }
 
         // Resolve or create a verified Customer ID in the database
         let customerId = sessionUser?.customerId || sessionUser?.id;
@@ -327,7 +453,18 @@ export default function CustomerCheckout() {
                     </div>
 
                     <div className="confirmation-actions-row">
-                        <Link to="/customer/dashboard" className="btn-continue-storefront">
+                        {orderConfirmed.paymentUrl && (
+                            <a
+                                href={orderConfirmed.paymentUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="btn-continue-storefront"
+                            >
+                                <i className="bi bi-credit-card-2-front-fill"></i>
+                                <span>Pay Online Now</span>
+                            </a>
+                        )}
+                        <Link to={orderConfirmed.storeSlug ? `/s/${orderConfirmed.storeSlug}` : "/customer/dashboard"} className="btn-continue-storefront">
                             <i className="bi bi-bag-check-fill"></i>
                             <span>Continue Shopping</span>
                         </Link>
@@ -359,6 +496,21 @@ export default function CustomerCheckout() {
     const handleApplyPromo = () => {
         const res = validateAndCalculateDiscount({ code: promoInput, subtotal });
         if (!res.valid) {
+            if (v2StoreSlug && res.code) {
+                setPromoInput(res.code);
+                setAppliedPromo({
+                    valid: true,
+                    code: res.code,
+                    discountAmount: 0,
+                    finalSubtotal: subtotal,
+                    isServerDeferred: true,
+                });
+                setPromoFeedback({
+                    type: "success",
+                    text: `Promo code "${res.code}" will be verified at store checkout.`,
+                });
+                return;
+            }
             setAppliedPromo(null);
             setPromoFeedback({ type: "error", text: res.message });
             return;
@@ -516,7 +668,7 @@ export default function CustomerCheckout() {
                         </div>
 
                         <div className="delivery-options-list">
-                            {DELIVERY_OPTIONS.map((opt) => (
+                            {deliveryOptions.map((opt) => (
                                 <label
                                     key={opt.id}
                                     className={`delivery-option-item ${selectedDelivery.id === opt.id ? "selected" : ""}`}
@@ -729,6 +881,12 @@ export default function CustomerCheckout() {
                                 <span className="grand-total-amount">₦ {grandTotal.toLocaleString()}</span>
                             </div>
                         </div>
+
+                        {checkoutError && (
+                            <p className="checkout-promo-msg error" role="alert" style={{ marginBottom: "10px" }}>
+                                {checkoutError}
+                            </p>
+                        )}
 
                         <button
                             type="submit"

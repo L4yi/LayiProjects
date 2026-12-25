@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Menu, MenuContent, MenuItem } from "@ui-sdk/react/menu";
-import { getSessionUser } from "../utils/session";
+import { getSessionUser, clearSessionUser } from "../utils/session";
 import { getCartCount } from "../utils/cart";
-import authService from "../services/authService";
 
 export default function ProfileDropdown({ isOpen, onClose, isCustomer = false }) {
     const [user, setUser] = useState(getSessionUser());
@@ -142,7 +141,8 @@ export default function ProfileDropdown({ isOpen, onClose, isCustomer = false })
                             className="profile-logout-pill-btn"
                             onClick={() => {
                                 if (isAuth) {
-                                    authService.logout();
+                                    clearSessionUser();
+                                    localStorage.removeItem("user");
                                 }
                                 onClose?.();
                             }}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { PageHeader, StatusModal } from "../components/common";
 import { getSessionUser } from "../utils/session";
@@ -9,6 +9,9 @@ import {
     markStorefrontPreviewed,
     toStoreSlug,
 } from "../utils/businessSetup";
+import { hasV2Session } from "../v2/api/v2Client";
+import { storefrontApi } from "../v2/services/index";
+import { mapV2StorefrontToMeta, mapMetaToV2StorefrontPatch } from "../utils/v2Adapters";
 
 export default function StorefrontSettings() {
     const [sessionUser] = useState(() => getSessionUser());
@@ -33,6 +36,33 @@ export default function StorefrontSettings() {
     );
     const [copiedLink, setCopiedLink] = useState(false);
     const [showSavedModal, setShowSavedModal] = useState(false);
+    const [isSavingV2, setIsSavingV2] = useState(false);
+
+    useEffect(() => {
+        if (!hasV2Session()) return;
+        let active = true;
+        storefrontApi
+            .getDraft()
+            .then((res) => {
+                if (!active || !res?.data) return;
+                const merged = mapV2StorefrontToMeta(res.data, getBusinessStoreMeta() || {});
+                if (merged.storeName) setStoreName(merged.storeName);
+                if (merged.storeSlug) setStoreSlug(merged.storeSlug);
+                if (merged.announcementText !== undefined) setAnnouncementText(merged.announcementText);
+                if (merged.heroHeadline !== undefined) setHeroHeadline(merged.heroHeadline);
+                if (merged.heroSubheadline !== undefined) setHeroSubheadline(merged.heroSubheadline);
+                if (merged.supportPhone !== undefined) setSupportPhone(merged.supportPhone);
+                if (merged.storeAddress !== undefined) setStoreAddress(merged.storeAddress);
+                if (merged.isPublished !== undefined) setIsPublished(Boolean(merged.isPublished));
+                saveBusinessStoreMeta(merged);
+            })
+            .catch(() => {
+                // Keep local metadata cleanly when draft is unreachable
+            });
+        return () => {
+            active = false;
+        };
+    }, []);
 
     const normalizedSlug = toStoreSlug(storeSlug || storeName);
     const relativeStorePath = `/s/${normalizedSlug}`;
@@ -61,7 +91,7 @@ export default function StorefrontSettings() {
         }
     };
 
-    const handleSave = (e) => {
+    const handleSave = async (e) => {
         e.preventDefault();
         const saved = saveBusinessStoreMeta({
             storeName: storeName.trim() || "TradeFlow Store",
@@ -75,6 +105,20 @@ export default function StorefrontSettings() {
             sellingChannels,
         });
         setStoreSlug(saved.storeSlug || normalizedSlug);
+
+        if (hasV2Session()) {
+            setIsSavingV2(true);
+            try {
+                await storefrontApi.updateDraft(mapMetaToV2StorefrontPatch(saved));
+                if (isPublished) {
+                    await storefrontApi.publish();
+                }
+            } catch {
+                // Local meta remains synced while v2 sync is retried later
+            } finally {
+                setIsSavingV2(false);
+            }
+        }
         setShowSavedModal(true);
     };
 
@@ -266,9 +310,9 @@ export default function StorefrontSettings() {
                         </div>
 
                         <div className="storefront-save-row">
-                            <button type="submit" className="btn-add-entity">
+                            <button type="submit" className="btn-add-entity" disabled={isSavingV2}>
                                 <i className="bi bi-check2-circle"></i>
-                                <span>Save Storefront Settings</span>
+                                <span>{isSavingV2 ? "Saving..." : "Save Storefront Settings"}</span>
                             </button>
                         </div>
                     </div>

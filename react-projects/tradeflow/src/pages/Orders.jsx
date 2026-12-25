@@ -6,8 +6,33 @@ import orderService from "../services/orderService";
 import customerService from "../services/customerService";
 import productService from "../services/productService";
 import setupService from "../services/setupService";
+import { hasV2Session } from "../v2/api/v2Client";
+import { orderApi } from "../v2/services/index";
+import { mapV2OrderToUi } from "../utils/v2Adapters";
 
 function getOrderDisplayStates(order) {
+    if (order?.isV2) {
+        const f = String(order.fulfillmentStatus || "pending").toLowerCase();
+        const p = String(order.paymentStatus || "pending").toLowerCase();
+        const fulfillmentLabel =
+            f === "delivered"
+                ? "Delivered"
+                : f === "shipped" || f === "in_transit"
+                ? "Shipped"
+                : f === "cancelled" || f === "refunded"
+                ? "Cancelled"
+                : "Processing";
+        const fulfillmentClass =
+            f === "delivered" ? "successful" : f === "cancelled" || f === "refunded" ? "failed" : "processing";
+        const paymentLabel =
+            p === "paid" || p === "settled"
+                ? `Paid (${order.paymentMethod || "Paystack"})`
+                : p === "refunded"
+                ? "Refunded"
+                : `Payment ${p.charAt(0).toUpperCase() + p.slice(1)}`;
+        return { fulfillmentLabel, fulfillmentClass, paymentLabel };
+    }
+
     const sId = String(order?.statusId || "");
     const sLower = (order?.status || "").toLowerCase();
 
@@ -81,6 +106,12 @@ export default function Orders() {
         setIsLoading(true);
         setHasNetworkError(false);
         try {
+            if (hasV2Session()) {
+                const res = await orderApi.listOrders({ limit: 50 });
+                const rows = Array.isArray(res?.data) ? res.data : [];
+                setOrdersList(rows.map(mapV2OrderToUi));
+                return;
+            }
             const res = await orderService.fetchAllOrders();
             if (res.success && Array.isArray(res.data)) {
                 setOrdersList(res.data);
@@ -152,6 +183,27 @@ export default function Orders() {
         }
 
         try {
+            if (hasV2Session() && isUpdate) {
+                const rawSt = String(orderData.status || "").toLowerCase();
+                const targetV2Status =
+                    statusId === "10" || statusId === "5" || rawSt.includes("deliver")
+                        ? "delivered"
+                        : statusId === "13" || statusId === "12" || rawSt.includes("cancel") || rawSt.includes("refund")
+                        ? "cancelled"
+                        : "shipped";
+                const apiRes = await orderApi.updateStatus(orderId, targetV2Status);
+                setIsSaving(false);
+                setDrawerOpen(false);
+                await loadOrders();
+                setModalData({
+                    type: "success",
+                    title: "ORDER UPDATED SUCCESSFULLY!",
+                    message: apiRes?.message || `Order "${orderId}" updated to ${targetV2Status}.`
+                });
+                setShowSuccessModal(true);
+                return;
+            }
+
             let res;
             if (isUpdate) {
                 res = await orderService.updateOrder({
@@ -197,6 +249,17 @@ export default function Orders() {
 
         setIsLoading(true);
         try {
+            if (hasV2Session()) {
+                const apiRes = await orderApi.updateStatus(orderId, "delivered");
+                await loadOrders();
+                setModalData({
+                    type: "success",
+                    title: "ORDER MARKED AS DELIVERED!",
+                    message: apiRes?.message || `Order #${orderId} is now marked as Delivered.`
+                });
+                return;
+            }
+
             const res = await orderService.updateOrder({
                 orderId,
                 customerId,
@@ -251,6 +314,17 @@ export default function Orders() {
 
         setIsLoading(true);
         try {
+            if (hasV2Session()) {
+                const apiRes = await orderApi.updateStatus(orderId, "cancelled");
+                await loadOrders();
+                setModalData({
+                    type: "success",
+                    title: "ORDER CANCELLED",
+                    message: apiRes?.message || `Order #${orderId} has been cancelled.`
+                });
+                return;
+            }
+
             const res = await orderService.updateOrder({
                 orderId,
                 customerId,

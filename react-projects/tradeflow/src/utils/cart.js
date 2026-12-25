@@ -86,6 +86,8 @@ export function addToCart(product, quantity = 1) {
             if (idx === existingIndex) {
                 return {
                     ...item,
+                    ...(product.variantId ? { variantId: String(product.variantId) } : {}),
+                    ...(product.storeSlug ? { storeSlug: String(product.storeSlug) } : {}),
                     quantity: item.quantity + quantity
                 };
             }
@@ -94,6 +96,8 @@ export function addToCart(product, quantity = 1) {
     } else {
         const newItem = {
             id: String(product.id),
+            ...(product.variantId ? { variantId: String(product.variantId) } : {}),
+            ...(product.storeSlug ? { storeSlug: String(product.storeSlug) } : {}),
             name: product.name,
             categoryId: product.categoryId || "",
             categoryName: product.categoryName || "",

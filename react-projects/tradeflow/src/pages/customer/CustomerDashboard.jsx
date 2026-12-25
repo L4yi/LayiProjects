@@ -9,8 +9,8 @@ import categoryService from "../../services/categoryService";
 import productService from "../../services/productService";
 import { getBusinessStoreMeta, resolveStorefrontContext } from "../../utils/businessSetup";
 import { normalizeCategoryList, normalizeProductList } from "../../utils/catalogNormalize";
-
-
+import { publicApi } from "../../v2/services/index";
+import { mapV2CategoryToUi, mapV2ProductToUi, mapV2StorefrontToMeta } from "../../utils/v2Adapters";
 
 export default function CustomerDashboard() {
     const { storeSlug } = useParams();
@@ -18,6 +18,7 @@ export default function CustomerDashboard() {
     const [products, setProducts] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [storeMeta, setStoreMeta] = useState(() => getBusinessStoreMeta());
+    const [v2StoreMeta, setV2StoreMeta] = useState(null);
 
     useEffect(() => {
         const handleMetaUpdate = () => setStoreMeta(getBusinessStoreMeta());
@@ -25,16 +26,86 @@ export default function CustomerDashboard() {
         return () => window.removeEventListener("tradeflow_business_meta_update", handleMetaUpdate);
     }, []);
 
-    const storefrontContext = resolveStorefrontContext(storeSlug, storeMeta);
-
-    // Fetch categories and products live from database with customer/admin endpoints
     useEffect(() => {
+        if (typeof window === "undefined") return;
+        try {
+            if (storeSlug) {
+                window.sessionStorage?.setItem("tradeflow_active_storefront_slug", storeSlug);
+            } else {
+                window.sessionStorage?.removeItem("tradeflow_active_storefront_slug");
+            }
+        } catch {
+            // Ignore storage errors
+        }
+    }, [storeSlug]);
+
+    const storefrontContext = resolveStorefrontContext(storeSlug, v2StoreMeta || storeMeta);
+
+    // Fetch categories and products live from database with v2 public storefront -> v1 fallback
+    useEffect(() => {
+        let mounted = true;
+        setV2StoreMeta(null);
+
         const loadStorefrontData = async () => {
             try {
+                if (storeSlug) {
+                    const [resolveRes, catalogRes] = await Promise.allSettled([
+                        publicApi.resolveStorefront(storeSlug),
+                        publicApi.listStorefrontCatalog(storeSlug, { limit: 60 }),
+                    ]);
+
+                    if (!mounted) return;
+
+                    if (resolveRes.status === "fulfilled" && resolveRes.value?.data) {
+                        const resolved = resolveRes.value.data;
+                        setV2StoreMeta(mapV2StorefrontToMeta(resolved, getBusinessStoreMeta() || {}));
+
+                        const v2Cats = Array.isArray(resolved.categories) ? resolved.categories : [];
+                        const mappedCats = v2Cats.map((cat, idx) => {
+                            const uiCat = mapV2CategoryToUi(cat, idx);
+                            return {
+                                id: uiCat.id,
+                                title: uiCat.name,
+                                badge: uiCat.status === "INACTIVE" ? "Inactive" : "Active",
+                                image: uiCat.image || null,
+                                itemCount: uiCat.itemCount,
+                            };
+                        });
+                        setCategories(mappedCats);
+
+                        const v2Prods =
+                            catalogRes.status === "fulfilled" && Array.isArray(catalogRes.value?.data)
+                                ? catalogRes.value.data
+                                : [];
+                        const mappedProds = v2Prods.map((p, idx) => {
+                            const ui = mapV2ProductToUi(p, idx);
+                            return {
+                                id: ui.id,
+                                variantId: ui.variantId,
+                                storeSlug,
+                                name: ui.name,
+                                subtitle: ui.categoryName,
+                                rating: 5,
+                                price: `₦ ${Number(ui.price || 0).toLocaleString()}`,
+                                oldPrice: ui.price > 0 ? `₦ ${Math.round(ui.price * 1.15).toLocaleString()}` : "",
+                                image: ui.image || "",
+                            };
+                        });
+                        setProducts(mappedProds);
+                        publicApi.recordEvent(storeSlug, {
+                            event_type: "page_view",
+                            path: typeof window !== "undefined" ? window.location.pathname : `/s/${storeSlug}`,
+                        });
+                        return;
+                    }
+                }
+
                 const [catRes, prodRes] = await Promise.allSettled([
                     categoryService.fetchAllCategories(),
                     productService.fetchAllProducts()
                 ]);
+
+                if (!mounted) return;
 
                 const rawProducts = (prodRes.status === "fulfilled" && prodRes.value?.success && Array.isArray(prodRes.value?.data) && prodRes.value.data.length > 0)
                     ? prodRes.value.data
@@ -47,15 +118,20 @@ export default function CustomerDashboard() {
                 setProducts(normalizeProductList(rawProducts));
             } catch (err) {
                 console.error("Failed to load storefront metrics:", err);
-                setCategories(VERIFIED_FALLBACK_CATEGORIES);
-                setProducts(VERIFIED_FALLBACK_PRODUCTS);
+                if (mounted) {
+                    setCategories(VERIFIED_FALLBACK_CATEGORIES);
+                    setProducts(VERIFIED_FALLBACK_PRODUCTS);
+                }
             } finally {
-                setIsLoading(false);
+                if (mounted) setIsLoading(false);
             }
         };
 
         loadStorefrontData();
-    }, []);
+        return () => {
+            mounted = false;
+        };
+    }, [storeSlug]);
 
     return (
         <div className="customer-dashboard-container">
@@ -131,6 +207,10 @@ export default function CustomerDashboard() {
                 {/* Categories Grid from backend */}
                 {isLoading ? (
                     <PageSkeleton variant="category-grid" />
+                ) : categories.length === 0 ? (
+                    <p className="panel-subtitle" style={{ padding: "14px 0" }}>
+                        No categories published for this store yet.
+                    </p>
                 ) : (
                     <div className="customer-categories-grid">
                         {categories.map((cat) => (
@@ -173,6 +253,10 @@ export default function CustomerDashboard() {
                 {/* Products Grid from backend */}
                 {isLoading ? (
                     <PageSkeleton variant="product-grid" />
+                ) : products.length === 0 ? (
+                    <p className="panel-subtitle" style={{ padding: "14px 0" }}>
+                        No products listed in this store catalog yet.
+                    </p>
                 ) : (
                     <div className="customer-products-grid">
                         {products.map((prod) => (

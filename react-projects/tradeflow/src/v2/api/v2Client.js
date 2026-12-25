@@ -2,10 +2,16 @@ import axios from "axios";
 
 const DEFAULT_V2_BASE_URL = "https://tradeflow.niitwebdev.com.ng/tradeflow-api/v2";
 
-const rawBaseUrl =
-  (typeof import.meta !== "undefined" && typeof import.meta.env !== "undefined"
+const envV2Base =
+  typeof import.meta !== "undefined" && typeof import.meta.env !== "undefined"
     ? import.meta.env?.VITE_V2_API_BASE_URL
-    : globalThis?.process?.env?.VITE_V2_API_BASE_URL) || DEFAULT_V2_BASE_URL;
+    : globalThis?.process?.env?.VITE_V2_API_BASE_URL;
+const isViteDevBrowser =
+  typeof import.meta !== "undefined" && Boolean(import.meta.env?.DEV) && typeof window !== "undefined";
+const pointsAtProdV2 = !envV2Base || envV2Base.startsWith(DEFAULT_V2_BASE_URL);
+const rawBaseUrl = isViteDevBrowser && pointsAtProdV2
+  ? "/tradeflow-api/v2"
+  : (envV2Base || DEFAULT_V2_BASE_URL);
 
 export const V2_API_BASE_URL = rawBaseUrl.replace(/\/+$/, "");
 
@@ -24,6 +30,10 @@ export function getV2Token() {
 
 export function getActiveStoreId() {
   return getStorage()?.getItem(STORE_ID_KEY) || null;
+}
+
+export function hasV2Session() {
+  return Boolean(getV2Token() && getActiveStoreId());
 }
 
 export function getCachedV2User() {

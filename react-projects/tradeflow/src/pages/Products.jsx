@@ -6,6 +6,9 @@ import productService from "../services/productService";
 import categoryService from "../services/categoryService";
 import setupService from "../services/setupService";
 import { canManageCatalog } from "../utils/permissions";
+import { hasV2Session } from "../v2/api/v2Client";
+import { catalogApi } from "../v2/services/index";
+import { mapV2ProductToUi, mapUiProductToV2 } from "../utils/v2Adapters";
 
 
 export default function Products() {
@@ -63,6 +66,19 @@ export default function Products() {
         setIsLoading(true);
         setHasNetworkError(false);
         try {
+            if (hasV2Session()) {
+                const res = await catalogApi.listProducts({ limit: 100 });
+                const rows = Array.isArray(res?.data) ? res.data : [];
+                setProductsList(rows.map((p, idx) => {
+                    const ui = mapV2ProductToUi(p, idx);
+                    return {
+                        ...ui,
+                        inStock: ui.stock,
+                        rawImage: ui.image,
+                    };
+                }));
+                return;
+            }
             const res = await productService.fetchAllProducts();
             if (res?.success && Array.isArray(res?.data)) {
                 setProductsList(mapProducts(res.data));
@@ -83,6 +99,24 @@ export default function Products() {
     };
 
     const loadCategories = async () => {
+        if (hasV2Session()) {
+            try {
+                const res = await catalogApi.listCategories();
+                if (Array.isArray(res?.data)) {
+                    setCategories(res.data.map((c) => ({
+                        id: c.id,
+                        categories_id: c.id,
+                        categoryId: c.id,
+                        name: c.name,
+                        categories_name: c.name,
+                        categoryName: c.name,
+                    })));
+                }
+            } catch {
+                setCategories([]);
+            }
+            return;
+        }
         const res = await categoryService.fetchAllCategories();
         if (res?.success && Array.isArray(res?.data)) {
             setCategories(res.data);
@@ -163,7 +197,18 @@ export default function Products() {
         const prodName = productData.productName || productData.name || "";
 
         let result;
-        if (isUpdate) {
+        if (hasV2Session()) {
+            try {
+                const prodId = productData.productId || productData.product_id || productData.id;
+                const v2Body = mapUiProductToV2(productData);
+                const res = isUpdate
+                    ? await catalogApi.updateProduct(prodId, v2Body)
+                    : await catalogApi.createProduct(v2Body);
+                result = { success: true, message: res?.message, data: res?.data };
+            } catch (err) {
+                result = { success: false, message: err?.message || "Unable to save v2 product." };
+            }
+        } else if (isUpdate) {
             result = await productService.updateProduct(productData);
         } else {
             result = await productService.createProduct(productData);
@@ -197,7 +242,17 @@ export default function Products() {
         const name = prodToDelete.name || "this product";
 
         setShowDeleteConfirm(false);
-        const res = await productService.deleteProduct(prodId);
+        let res;
+        if (hasV2Session()) {
+            try {
+                const apiRes = await catalogApi.deleteProduct(prodId);
+                res = { success: true, message: apiRes?.message };
+            } catch (err) {
+                res = { success: false, message: err?.message || "Unable to delete product." };
+            }
+        } else {
+            res = await productService.deleteProduct(prodId);
+        }
         if (res?.success) {
             setModalData({
                 type: "success",

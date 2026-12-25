@@ -217,6 +217,9 @@ export function clearSessionUser() {
         sessionStorage.removeItem(SESSION_USER_KEY);
         localStorage.removeItem(SESSION_USER_KEY);
         localStorage.removeItem("accessToken");
+        localStorage.removeItem("tf_v2_jwt");
+        localStorage.removeItem("tf_v2_active_store_id");
+        localStorage.removeItem("tf_v2_user");
         window.dispatchEvent(new Event("tradeflow_session_update"));
     } catch (e) {
         console.warn("Could not clear session user:", e);
